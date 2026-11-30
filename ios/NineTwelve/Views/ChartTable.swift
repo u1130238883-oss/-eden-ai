@@ -327,8 +327,6 @@ struct TriggerList {
     var span: String? = nil
     /// 每一項：以哪一宮去讀，以及那一列。
     let items: [(palace: Int, row: PalaceRow)]
-    /// 每一項底下「被影響」的大運方面，和 items 一一對應（只有大運引動本命時才有）。
-    var affected: [[(palace: Int, row: PalaceRow)]] = []
     /// 接在這一張後面的其他引動（流年：引動本命之後接引動大運）。
     var extra: [TriggerList] = []
 
@@ -355,17 +353,8 @@ struct TriggerList {
 
     /// 某一段大運所引動的本命宮位。
     static func luck(_ p: LuckPeriod, in destiny: Destiny) -> TriggerList {
-        let rows = destiny.triggeredNatalRows(for: p)
-        return TriggerList(kind: .natal,
-                           items: rows.map { (palace: $0.palace, row: $0) },
-                           affected: rows.map { r in
-                               destiny.affectedAspects(by: r, in: p).map { (palace: $0.aspect, row: $0.row) }
-                           })
-    }
-
-    /// 第 idx 項底下被影響的大運方面。
-    func affectedItems(at idx: Int) -> [(palace: Int, row: PalaceRow)] {
-        idx < affected.count ? affected[idx] : []
+        TriggerList(kind: .natal,
+                    items: destiny.triggeredNatalRows(for: p).map { (palace: $0.palace, row: $0) })
     }
 }
 
@@ -387,10 +376,6 @@ private struct TriggerCard: View {
             return t("引動本命", "Natal palaces triggered",
                      "Palacios natales activados", "Palazzi natali attivati")
         }
-    }
-
-    private var affectedTitle: String {
-        t("被影響", "Influenced", "Influenciados", "Influenzati")
     }
 
     /// 一項：宮位圓圈、宮名、三柱、判定。點開看那一宮的詳情。
@@ -421,32 +406,9 @@ private struct TriggerCard: View {
         Card(title: title, subtitle: triggers.span) {
             VStack(spacing: 10) {
                 ForEach(Array(triggers.items.enumerated()), id: \.offset) { idx, item in
-                    // 有「被影響」時，第二項起每一項上面再標一次「引動本命」，免得看成上一項的被影響
-                    if idx > 0 && !triggers.affected.isEmpty {
-                        // 跟卡片最上面的「引動本命」同樣大小
-                        Text(title)
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 8)
-                    }
                     itemLink(item)
 
-                    // 被影響：這一宮再影響到的大運方面
-                    let affected = triggers.affectedItems(at: idx)
-                    if !affected.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(affectedTitle)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                            ForEach(Array(affected.enumerated()), id: \.offset) { _, sub in
-                                itemLink(sub)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    // 有「被影響」時不畫分隔線（每一項上面已經有「引動本命」標籤）
-                    if idx < triggers.items.count - 1 && triggers.affected.isEmpty {
+                    if idx < triggers.items.count - 1 {
                         Rectangle()
                             .fill(Theme.hairline)
                             .frame(height: 1)

@@ -207,13 +207,6 @@ class Destiny:
         return [r for r in self.natal_chart
                 if palace in (r["reading"][1], r["reading"][2])]
 
-    def affected_aspects(self, natal_row, period):
-        """被影響：大運所引動的某一本命宮位，再影響到那段大運十二方面裡的哪幾項
-        （十二方面中，因或果落在那一本命宮位的各項）。"""
-        palace = natal_row["palace"]
-        return [r for r in self.luck_aspects(period["start"])["aspects"]
-                if palace in (r["reading"][1], r["reading"][2])]
-
     # 名字合盤
     def name_rows(self, name):
         """名字合盤：名字裡的每一個英文字母，依序對應到本命盤的一宮（不是英文字母的略過）。"""
