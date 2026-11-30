@@ -273,6 +273,7 @@ enum PalaceData {
                 "折騰",
                 "奔波輾轉",
                 "貴人",
+                "社會",
             ],
             [
                 "沉迷",
@@ -516,6 +517,7 @@ enum PalaceData {
                 "Upheaval",
                 "Being tossed from place to place",
                 "Benefactors",
+                "Society",
             ],
             [
                 "Obsession",
@@ -759,6 +761,7 @@ enum PalaceData {
                 "Trastorno",
                 "Verse llevado de un lugar a otro",
                 "Benefactores",
+                "Sociedad",
             ],
             [
                 "Obsesión",
@@ -1002,6 +1005,7 @@ enum PalaceData {
                 "Sconvolgimento",
                 "Essere sballottati da un posto all'altro",
                 "Benefattori",
+                "Società",
             ],
             [
                 "Ossessione",
