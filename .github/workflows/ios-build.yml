@@ -116,16 +116,16 @@ jobs:
             test "$got" = "$want" || { echo "::error::$lang 的名稱是「$got」，應為「$want」"; fail=1; }
           done
           test "$fail" -eq 0
-          rm -rf Payload NineTwelve-4lang-free.ipa
+          rm -rf Payload "nine&twelve.ipa"
           mkdir -p Payload && cp -R "$APP" Payload/
-          zip -qry NineTwelve-4lang-free.ipa Payload && rm -rf Payload
-          ls -lh NineTwelve-4lang-free.ipa
+          zip -qry "nine&twelve.ipa" Payload && rm -rf Payload
+          ls -lh "nine&twelve.ipa"
 
       - name: 上傳 IPA — 四語解鎖版
         uses: actions/upload-artifact@v4
         with:
           name: NineTwelve-4lang-FREE-ipa
-          path: NineTwelve-4lang-free.ipa
+          path: "nine&twelve.ipa"
           if-no-files-found: error
           retention-days: 90
 

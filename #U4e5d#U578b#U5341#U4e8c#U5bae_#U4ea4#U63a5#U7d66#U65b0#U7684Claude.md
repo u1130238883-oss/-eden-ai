@@ -467,6 +467,7 @@ iOS 已照這個對應改好。**以後要改 iOS 畫面，先看 Android 同一
 第三十一輪（2026-11-30）：
 1. 刪掉大運中的「被影響」算法（`affectedAspects` / `affected_aspects`），三份引擎、測試與 iOS／Android 畫面同步移除，大運「引動本命」卡還原為只列被引動的本命宮位並以分隔線隔開。
 2. 11宮最後面加「社會」（Society / Sociedad / Società），三份含義同步。
+3. 打包輸出的 IPA 檔名改為 `nine&twelve.ipa`（桌面顯示名稱維持 `Nine & Twelve`）。
 
 ## 十一、開著沒決定的
 
