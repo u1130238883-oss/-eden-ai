@@ -1,0 +1,94 @@
+name: Build HollowFate Guide IPA
+
+on:
+  push:
+    branches: [hollowfate-guide-ipa]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hollowfate-guide-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)" || true
+          xcodebuild -version
+
+      - name: Engine tests (all examples from the method document)
+        run: |
+          xcrun --sdk macosx swiftc -D LOCALE_ALL HollowFate/Engine/*.swift Tests/EngineCheck/*.swift -o "$RUNNER_TEMP/enginecheck"
+          "$RUNNER_TEMP/enginecheck"
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project HollowFate.xcodeproj \
+            -scheme HollowFate \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || {
+              echo "::group::errors"; grep -E "error:|fatal" build.log | head -100; echo "::endgroup::"
+              tail -80 build.log
+              exit 1
+            }
+          grep -E "warning:" build.log | sort -u | head -40 || true
+
+      - name: Package IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/HollowFate.app"
+          test -d "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry HollowFate.ipa Payload
+          ls -lh HollowFate.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HollowFate-ipa
+          path: HollowFate.ipa
+
+      - name: Commit IPA back to branch
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          mkdir -p dist
+          cp HollowFate.ipa dist/HollowFate.ipa
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/HollowFate.ipa
+          git diff --cached --quiet && exit 0
+          git commit -qm "ci: HollowFate Guide IPA [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hollowfate-guide-ipa-2026-11-30
+          name: Guide (HollowFate) IPA（2026-11-30，刪大運被影響、11宮加社會）
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: HollowFate.ipa
+          body: |
+            未簽名 IPA（Guide / com.miro.hollowfate），已刪掉大運「被影響」並於第 11 宮加入「社會」。請用 Sideloadly / AltStore / 愛思助手 / TrollStore 等工具以 Apple ID 簽名安裝。
