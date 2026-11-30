@@ -1,0 +1,46 @@
+name: Release IPA
+
+# 只在建立 ninetwelve-ipa-* 分支時跑（Ubuntu，很省額度）。
+# 推送時 commit 訊息加 [skip ci]，Build IPA 就不會重編；create 事件不受 [skip ci] 影響。
+on: create
+
+jobs:
+  release:
+    if: github.ref_type == 'branch' && startsWith(github.ref_name, 'ninetwelve-ipa-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: 等 Build IPA 把 IPA 上傳好
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do
+            run=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ios-build.yml/runs?head_sha=650bf2dd7aa14d41466e00bf7ff52ab3e6b288e7" \
+                    --jq '.workflow_runs[0].id // empty')
+            if [ -n "$run" ]; then
+              n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/artifacts" \
+                    --jq '[.artifacts[] | select(.name == "NineTwelve-4lang-FREE-ipa")] | length')
+              if [ "$n" -gt 0 ]; then echo "RUN_ID=$run" >> "$GITHUB_ENV"; exit 0; fi
+            fi
+            sleep 20
+          done
+          exit 1
+      - name: 下載並重新命名為 nine&twelve.ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --name NineTwelve-4lang-FREE-ipa
+          if [ -f NineTwelve-4lang-free.ipa ]; then
+            mv NineTwelve-4lang-free.ipa "nine&twelve.ipa"
+          fi
+          ls -lh "nine&twelve.ipa"
+      - name: 建立 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "nine&twelve.ipa#nine&twelve.ipa" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Nine & Twelve 四語解鎖版 IPA（nine&twelve.ipa）" \
+            --notes "Build IPA run $RUN_ID（刪大運被影響、11宮加社會、檔名 nine&twelve.ipa）"
