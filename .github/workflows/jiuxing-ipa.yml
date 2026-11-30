@@ -1,0 +1,73 @@
+name: Build JiuXing IPA
+
+on:
+  push:
+    branches: [jiuxing-ipa]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Select Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project JiuXing.xcodeproj -scheme JiuXing \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/JiuXing.app Payload/
+          zip -qry NineAndTwelve.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NineAndTwelve-ipa
+          path: NineAndTwelve.ipa
+
+      - name: Commit IPA to branch
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          mkdir -p dist
+          cp NineAndTwelve.ipa dist/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/NineAndTwelve.ipa
+          git diff --cached --quiet && exit 0
+          git commit -m "Update built IPA [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jiuxing-ipa-2026-11-30
+          name: Nine & Twelve (JiuXing) IPA（2026-11-30，刪大運被影響、11宮加社會）
+          prerelease: true
+          files: NineAndTwelve.ipa
+          body: 未簽名的 IPA（com.minrifumknri.jiuxing，Xcode 26 編譯），請用 Sideloadly / AltStore / TrollStore 等工具簽名安裝。
