@@ -75,12 +75,13 @@ for name, (kind, phrases) in entries.items():
         rows.append((name, q))
 
 # 危機（安全網）：上一輪自己寫、調整過的句子＋加上語氣詞的變化（獨立測試的句子不在這裡）
-crisis = [l.strip() for f in ('crisis_train.txt', 'crisis_train2.txt', 'crisis_train3.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
+crisis = [l.strip() for f in ('crisis_train.txt', 'crisis_train2.txt', 'crisis_train3.txt', 'crisis_train4.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
+crisis_reps = int(os.environ.get('CRISIS_REPS', '5'))
 for c in crisis:
     rows.append(('__crisis__', c))
-    for _ in range(3): rows.append(('__crisis__', R.choice(FILL_PRE) + c + R.choice(FILL_END)))
+    for _ in range(crisis_reps): rows.append(('__crisis__', R.choice(FILL_PRE) + c + R.choice(FILL_END)))
 # 不是知識題（閒聊、心情、算命、工具）：重播題組裡引擎不是用知識庫回答的句子，加上不該觸發危機的句子
-none = [l.strip() for f in ('not_crisis_train.txt', 'not_crisis_train2.txt', 'not_crisis_train3.txt', 'chat_train.txt', 'chat_mentions.txt', 'chat_mentions.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
+none = [l.strip() for f in ('not_crisis_train.txt', 'not_crisis_train2.txt', 'not_crisis_train3.txt', 'not_crisis_train4.txt', 'chat_train.txt', 'chat_mentions.txt', 'chat_mentions.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
 TIMES = ['今天', '明天', '這週', '這個月', '今年', '明年', '下個月', '今晚', '後天']
 ASPECT = ['', '感情', '事業', '財', '工作', '健康', '學業', '桃花', '人際']
 for _ in range(900):
@@ -132,10 +133,18 @@ for fn in sorted(_g.glob(HERE + '/data/natural*.tsv')):
         if os.environ.get('NAT_FRAMES', '0') == '1':   # 第 28 輪試過：開發題沒有比較好，預設不開
             for v in frame_variants(q, RA): rows += [(lab, v), (lab, v)]
 # 知識庫自己的內容：每個條目回答裡、只屬於它的子句（像預先讀過百科）
+CLAUSE_W = int(os.environ.get('CLAUSE_W', '1'))
+CLAUSE_Q = os.environ.get('CLAUSE_Q', '0') == '1'
+RC = random.Random(23)
+CLUE_FRAMES = ['{c}是什麼', '{c}叫什麼', '請問{c}', '{c}怎麼辦', '什麼是{c}']
 if os.environ.get('ANSWER_CLAUSES', '1') == '1':
     for l in open(os.environ.get('CLAUSES_FILE', HERE + '/data/answer_clauses.tsv'), encoding='utf-8'):
+        if not l.strip(): continue
         lab, q = l.rstrip('\n').split('\t')
-        if lab in entries: rows.append((lab, q))
+        if lab in entries:
+            for _ in range(CLAUSE_W): rows.append((lab, q))
+            if CLAUSE_Q and 5 <= len(q) <= 22 and not any(x in q for x in ('？', '?', '：')):
+                rows.append((lab, RC.choice(CLUE_FRAMES).format(c=q)))
 # 用規則引擎當老師標出來的自然問句（加重：重複 3 次）
 for l in open(HERE + '/data/distill.tsv', encoding='utf-8'):
     lab, q = l.rstrip('\n').split('\t')
@@ -143,4 +152,4 @@ for l in open(HERE + '/data/distill.tsv', encoding='utf-8'):
         for _ in range(3): rows.append((lab, q))
 R.shuffle(rows)
 for lab, q in rows: print(lab + '\t' + q)
-print(len(entries), 'entries', len(rows), 'rows', sum(1 for l, _ in rows if l == '__none__'), 'none', file=sys.stderr)
+print(len(entries), 'entries', len(rows), 'rows', sum(1 for l, _ in rows if l == '__none__'), 'none', sum(1 for l, _ in rows if l == '__crisis__'), 'crisis', file=sys.stderr)

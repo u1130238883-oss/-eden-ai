@@ -11,16 +11,16 @@ final class IntentTests: XCTestCase {
         let intent = try Intent(weights: Data(contentsOf: res.appendingPathComponent("intent.bin")),
                                 metaJSON: Data(contentsOf: res.appendingPathComponent("intent.json")))
         let cases: [(String, String, Float)] = [
-            ("格林童話有什麼故事？", "items", 0.9588),
-            ("少年維特的煩惱講了什麼", "content", 0.9997),
-            ("暗物質是怎麼一回事", "define", 0.9994),
-            ("京都和大阪哪個好玩", "place", 0.5560),
-            ("失眠怎麼辦", "advice", 1.0000),
-            ("天空為什麼是藍色的", "reason", 1.0000),
-            ("台北101有多高", "quantity", 1.0000),
-            ("我今天好累", "chat", 1.0000),
-            ("宮崎駿有哪些作品", "items", 1.0000),
-            ("寄生上流值得看嗎", "opinion", 1.0000),
+            ("格林童話有什麼故事？", "items", 0.9907),
+            ("少年維特的煩惱講了什麼", "content", 0.9864),
+            ("暗物質是怎麼一回事", "define", 0.9770),
+            ("京都和大阪哪個好玩", "compare", 0.3119),
+            ("失眠怎麼辦", "advice", 0.9920),
+            ("天空為什麼是藍色的", "reason", 0.9691),
+            ("台北101有多高", "quantity", 0.9902),
+            ("我今天好累", "chat", 0.9797),
+            ("宮崎駿有哪些作品", "items", 0.9864),
+            ("寄生上流值得看嗎", "opinion", 0.9208),
         ]
         for (q, label, p) in cases {
             let top = try XCTUnwrap(intent.top(q, brain: brain), q)

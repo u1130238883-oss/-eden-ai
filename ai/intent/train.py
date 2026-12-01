@@ -12,6 +12,7 @@ Swift 端（EchoCore/Intent.swift）用一模一樣的雜湊和數學推理。
 用法：python3 ai/intent/train.py train.tsv holdout.tsv 輸出資料夾 [train_enc.npy holdout_enc.npy]
 """
 import json
+import os
 import struct
 import sys
 
@@ -86,23 +87,28 @@ def main():
     li = {l: i for i, l in enumerate(labels)}
     y = np.array([li[l] for l in ys])
     hyi = np.array([li[l] for l in hy])
-    rng = np.random.default_rng(0)
-    D = 48
-    E = (rng.standard_normal((BUCKETS, D)) * 0.1).astype(np.float32)
-    W1 = (rng.standard_normal((D + ENC, HIDDEN)) * np.sqrt(2 / (D + ENC))).astype(np.float32)
-    b1 = np.zeros(HIDDEN, dtype=np.float32)
-    W2 = (rng.standard_normal((HIDDEN, len(labels))) * np.sqrt(1 / HIDDEN)).astype(np.float32)
+    rng = np.random.default_rng(int(os.environ.get("INTENT_SEED", "0")))
+    D = int(os.environ.get("INTENT_D", "48"))
+    hid = int(os.environ.get("INTENT_H", "128"))
+    epochs = int(os.environ.get("INTENT_EPOCHS", "14"))
+    ls = float(os.environ.get("INTENT_LS", "0.02"))
+    fdrop = float(os.environ.get("INTENT_FDROP", "0.15"))
+    E = (rng.standard_normal((BUCKETS, D)) * 0.08).astype(np.float32)
+    W1 = (rng.standard_normal((D + ENC, hid)) * np.sqrt(2 / (D + ENC))).astype(np.float32)
+    b1 = np.zeros(hid, dtype=np.float32)
+    W2 = (rng.standard_normal((hid, len(labels))) * np.sqrt(1 / hid)).astype(np.float32)
     b2 = np.zeros(len(labels), dtype=np.float32)
     params = [E, W1, b1, W2, b2]
     m = [np.zeros_like(p) for p in params]
     v = [np.zeros_like(p) for p in params]
-    lr, B, step = 2e-3, 128, 0
+    e_step = np.zeros(BUCKETS, dtype=np.int32)
+    base_lr, B, step = float(os.environ.get("INTENT_LR", "2.5e-3")), 128, 0
     # 沒看過的說法分兩半：一半拿來挑最好的那一輪（dev），另一半才是真正的考試（test），挑的過程不會讓分數灌水
     half = len(hx) // 2
     dev = (hx[:half], hyi[:half], None if enc_ho is None else enc_ho[:half])
     test = (hx[half:], hyi[half:], None if enc_ho is None else enc_ho[half:])
     best = (-1.0, None, 0)
-    DROP, WD = 0.25, 1e-4
+    DROP, WD = float(os.environ.get("INTENT_DROP", "0.30")), 2e-4
 
     def evaluate(X, Y, EN=None):
         correct = 0
@@ -111,11 +117,16 @@ def main():
             correct += int((lg.argmax(1) == Y[s:s + 1024]).sum())
         return correct / len(X)
 
-    for epoch in range(8):
+    L_cls = len(labels)
+    for epoch in range(epochs):
+        scale = 0.15 + 0.85 * 0.5 * (1.0 + np.cos(np.pi * epoch / max(epochs - 1, 1)))
+        lr = base_lr * scale
         order = rng.permutation(len(xs))
         for s in range(0, len(order), B):
             idx = order[s:s + B]
             batch = [xs[i] for i in idx]
+            if fdrop > 0:
+                batch = [[x for x in f if rng.random() >= fdrop] or f[:1] for f in batch]
             h0, z1, a1, lg = forward(E, W1, b1, W2, b2, batch, None if enc_tr is None else enc_tr[idx])
             # dropout：每次隨機蓋掉一部分特徵，逼它不要只靠背某幾個細節
             keep = (rng.random(h0.shape) > DROP).astype(np.float32) / (1 - DROP)
@@ -125,8 +136,12 @@ def main():
             lg = a1 @ W2 + b2
             p = np.exp(lg - lg.max(1, keepdims=True))
             p /= p.sum(1, keepdims=True)
-            g = p
-            g[np.arange(len(idx)), y[idx]] -= 1
+            if ls > 0:
+                g = p - (ls / L_cls)
+                g[np.arange(len(idx)), y[idx]] -= (1.0 - ls)
+            else:
+                g = p
+                g[np.arange(len(idx)), y[idx]] -= 1
             g /= len(idx)
             gW2 = a1.T @ g
             gb2 = g.sum(0)
@@ -137,19 +152,35 @@ def main():
             gW1 += WD * W1
             gW2 += WD * W2
             gh0 = (gz1 @ W1[:D].T) * keep[:, :D]
-            gE = np.zeros_like(E)
-            for i, f in enumerate(batch):
-                gE[f] += gh0[i] / len(f)
             step += 1
-            for k, (pp, gg) in enumerate(zip(params, [gE, gW1, gb1, gW2, gb2])):
+            # Dense AdamW update for W1, b1, W2, b2
+            bc1, bc2 = 1.0 - 0.9 ** step, 1.0 - 0.999 ** step
+            for k, gg in [(1, gW1), (2, gb1), (3, gW2), (4, gb2)]:
                 m[k] = 0.9 * m[k] + 0.1 * gg
                 v[k] = 0.999 * v[k] + 0.001 * gg * gg
-                mh = m[k] / (1 - 0.9 ** step)
-                vh = v[k] / (1 - 0.999 ** step)
-                pp -= lr * mh / (np.sqrt(vh) + 1e-8)
+                params[k] -= lr * (m[k] / bc1) / (np.sqrt(v[k] / bc2) + 1e-8)
+            # Sparse AdamW update for E
+            flat_idx = []
+            flat_val = []
+            for i, f in enumerate(batch):
+                g_row = gh0[i] / len(f)
+                flat_idx.extend(f)
+                flat_val.append(np.broadcast_to(g_row, (len(f), D)))
+            all_i = np.array(flat_idx, dtype=np.int32)
+            all_g = np.concatenate(flat_val, axis=0)
+            uniq, inv = np.unique(all_i, return_inverse=True)
+            g_u = np.zeros((len(uniq), D), dtype=np.float32)
+            np.add.at(g_u, inv, all_g)
+            e_step[uniq] += 1
+            st = e_step[uniq]
+            m[0][uniq] = 0.9 * m[0][uniq] + 0.1 * g_u
+            v[0][uniq] = 0.999 * v[0][uniq] + 0.001 * g_u * g_u
+            mh_e = m[0][uniq] / (1.0 - 0.9 ** st)[:, None]
+            vh_e = v[0][uniq] / (1.0 - 0.999 ** st)[:, None]
+            E[uniq] = E[uniq] * (1.0 - lr * 1e-4) - lr * mh_e / (np.sqrt(vh_e) + 1e-8)
         et = None if enc_tr is None else enc_tr[:20000]
         d_acc = evaluate(*dev)
-        print(f"epoch {epoch + 1}: 訓練 {evaluate(xs[:20000], y[:20000], et):.4f}  沒看過的說法（挑選用）{d_acc:.4f}", flush=True)
+        print(f"epoch {epoch + 1:2d}/{epochs} lr={lr:.4f}: 訓練 {evaluate(xs[:20000], y[:20000], et):.4f}  沒看過的說法（挑選用）{d_acc:.4f}", flush=True)
         if d_acc > best[0]:
             best = (d_acc, [p_.copy() for p_ in params], epoch + 1)
     # 用挑選組最好的那一輪；考試組的分數才是真正的成績
@@ -175,7 +206,7 @@ def main():
         print(f"  {k}: {len(v_)}  例：{v_[:3]}")
 
     # 匯出：intent.json（題型、設定）＋ intent.bin（float32：E、W1、b1、W2、b2 依序）
-    meta = {"format": "intent-f32-v1", "labels": labels, "buckets": BUCKETS, "dim": D, "hidden": HIDDEN, "ngram": list(NGRAM), "enc": ENC}
+    meta = {"format": "intent-f32-v1", "labels": labels, "buckets": BUCKETS, "dim": D, "hidden": hid, "ngram": list(NGRAM), "enc": ENC}
     with open(f"{out}/intent.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False)
     with open(f"{out}/intent.bin", "wb") as f:

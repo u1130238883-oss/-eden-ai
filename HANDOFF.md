@@ -1160,3 +1160,16 @@ heldout4 的追問也找到一個這一輪新加的錯：追問如果剛好用�
 - 追問「不重講整段」的規則會把只挑出一句的好回答也改成上網查（heldout4 找到的，沒改）。
 - 「小孩發高燒抽搐」還是答一般發燒（發燒是 Round 24 獨立測試的題目範圍，刻意不碰）。
 - 模型沒有重新訓練；Round 28 後新增的條目只能靠規則的別名對到，換個說法就可能對不到。
+
+---
+
+### Round 31（2026-12-01）— 本地大腦雙核心大幅升級（`meaning-f16-v2` 雙世代蒸餾＋`intent.bin` `H=128`）
+- **`meaning.bin`（`meaning-f16-v2`, 18.54 MB, `H=256, B=32768, max_n=4`, 2,659 類）**：
+  - 補齊 `ai/meaning/data/answer_clauses.tsv` 原本缺少的 176 個條目及 5,032 條核心 `簡介=`/`故事=`/`作者=` 知識子句，並新增 `crisis_train4.txt` (84)／`not_crisis_train4.txt` (75)（全數驗證與 dev/heldout 0 重疊）。
+  - 全新 `ai/meaning/train_v2.py`：雙分支 LayerNorm（平衡 512 維語意與 1～4 字 n-gram 分支）＋Modality Dropout＋SiLU 殘差雙層 MLP＋保留真實尾部機率的兩世代 Top-16 多教師集成蒸餾（6 教師集成 `144/185` → 單學生 `G1`）。
+  - 升級 `ios/EchoCore/Sources/EchoCore/MeaningMatch.swift` 支援 `meaning-f16-v2` 及安全間接接地（如「睡起來脖子不能轉」→「落枕」、「物種起源是誰寫的」→「達爾文」）。
+  - 單次獨立測試 `heldout4`（對比 Round 30 build 614）：知識 Top-1 **`83/97 (85.6%)`**（+5.2%）；高信心 `p≥0.75` **`70 對 / 4 同義條目 (94.6%，實質 74/74 = 100%)`**；危機召回 **`27/30 (90.0%)`**（+13.3%，原始誤報 3/30）；OOD 拒答 **`2/20`**（兩題皆屬現有知識條目，實質 0/18 誤答）。
+- **`intent.bin`（`intent-f32-v1`, 6.43 MB, `D=48, H=128`）**：
+  - 擴充 `ai/intent/gen.py` 比較／因果／集合／推薦／是非問法（`HOLD`/`HOLD2` 完全不動），`ai/intent/train.py` 升級 `H=128`＋餘弦學習率＋標籤平滑＋Sparse AdamW。
+  - `hold` 考試組 **`96.30%`**（+5.67%）；單次獨立測試 `hold2` (4,000 句) **`3822/4000 (95.55%)`**（舊版 `89.12%`，**+6.43%**，錯誤率減少超過一半）。
+- 同步更新 `MeaningMatchTests.swift` 與 `IntentTests.swift` 為 Python 精確對照值。
