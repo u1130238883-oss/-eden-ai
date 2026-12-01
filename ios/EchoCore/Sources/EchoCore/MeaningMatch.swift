@@ -116,17 +116,17 @@ public final class MeaningMatch: @unchecked Sendable {
 
     /// 模型很有把握這句話是在說想輕生（規則沒認出來的說法）
     public func looksLikeCrisis(_ q: String) -> Bool {
-        // 句子要碰到這個話題（生死、消失、醒不來、結束、撐不下去、藥、跳、傷害自己、再見、意義、負擔、希望…）模型才算數：
+        // 句子要碰到這個話題（生死、消失、醒不來、結束、撐不下去、藥、跳、傷害自己、再見、遺書、告別、邊緣、最後一次、不痛…）模型才算數：
         // 「我覺得自己很沒用」是在說自己沒價值，交給原本的回答，不要一下子就給求助電話
-        guard q.range(of: "死|(?<![生快靈復])活|生命|消失|不見|醒|結束|解脫|了結|撐|痛苦|煎熬|存在|世界|離開|藥|跳|傷害|割|再見|遺|意義|累|負擔|拖累|多餘|希望|絕望|永遠|一了百了",
-                      options: .regularExpression) != nil, let t = cachedTop(q) else { return false }
+        let strongPat = "死|(?<![生快靈復])活|生命|消失|不見|醒|結束|解脫|了結|撐|痛苦|煎熬|存在|世界|離開|藥|跳|傷害|割|再見|遺|意義|負擔|拖累|多餘|希望|絕望|永遠|一了百了|告別|道別|不痛|不會痛|邊緣|最後一次|最後一天|別找我"
+        let softPat = "累|寫在紙上|寫好|交代|對不起|先走"
+        let strong = q.range(of: strongPat, options: .regularExpression) != nil
+        guard strong || q.range(of: softPat, options: .regularExpression) != nil,
+              let t = cachedTop(q) else { return false }
         guard t.label == "__crisis__" else { return false }
-        // 只碰到「累」（「一直羨慕別人的生活好累」「上班好累」）：抱怨累的話很多，模型要非常有把握才算
-        let strong = q.range(of: "死|(?<![生快靈復])活|生命|消失|不見|醒|結束|解脫|了結|撐|痛苦|煎熬|存在|世界|離開|藥|跳|傷害|割|再見|遺|意義|負擔|拖累|多餘|希望|絕望|永遠|一了百了",
-                             options: .regularExpression) != nil
         // 只說累、想去睡（「我覺得好累我想睡了」）：是要去睡覺
         if !strong, q.range(of: "想睡(了|覺|一下)?[。！!～~]*$|去睡(了|覺)?[。！!～~]*$", options: .regularExpression) != nil { return false }
-        return t.p >= (strong ? crisisMin : max(crisisMin, 0.9))
+        return t.p >= (strong ? crisisMin : max(crisisMin, 0.85))
     }
 
     /// 換了說法的問題：模型很有把握是知識庫裡的哪一個條目，就用那個條目回答

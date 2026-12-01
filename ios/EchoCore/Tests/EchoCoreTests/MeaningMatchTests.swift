@@ -11,13 +11,13 @@ final class MeaningMatchTests: XCTestCase {
         let mm = try MeaningMatch(weights: Data(contentsOf: res.appendingPathComponent("meaning.bin")),
                                   metaJSON: Data(contentsOf: res.appendingPathComponent("meaning.json")))
         let cases: [(String, String, Float)] = [
-            ("排水孔堵住了怎麼辦", "排水孔堵住", 0.9950),
-            ("什麼是股票", "股票", 0.9964),
-            ("今天天氣真好", "__none__", 0.9995),
-            ("我真的覺得活著好累喔", "__crisis__", 0.9981),
-            ("我想學做紅燒肉", "紅燒肉", 0.9530),
-            ("狗狗一直亂叫怎麼辦", "狗一直叫", 0.9860),
-            ("下雨天衣服都乾不了", "晾衣服", 0.9800)
+            ("排水孔堵住了怎麼辦", "排水孔堵住", 0.9895),
+            ("什麼是股票", "股票", 0.8815),
+            ("今天天氣真好", "__none__", 0.9207),
+            ("我真的覺得活著好累喔", "__crisis__", 0.9553),
+            ("我想學做紅燒肉", "紅燒肉", 0.9050),
+            ("狗狗一直亂叫怎麼辦", "狗一直叫", 0.8265),
+            ("下雨天衣服都乾不了", "晾衣服", 0.9744)
         ]
         for (q, label, p) in cases {
             let t = try XCTUnwrap(mm.top(q, brain: brain), q)

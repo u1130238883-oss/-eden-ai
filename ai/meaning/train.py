@@ -49,8 +49,17 @@ class Model:
             F = [[x for x in f if rng_drop.random() >= FDROP] or f[:1] for f in F]
         h, lg = s.forward(M, F)
         lg = lg - lg.max(1, keepdims=True); p = np.exp(lg); p /= p.sum(1, keepdims=True)
-        n = len(y); loss = -(w * np.log(p[np.arange(n), y] + 1e-9)).sum() / w.sum()
-        d = p; d[np.arange(n), y] -= 1; d *= (w / w.sum())[:, None]
+        n = len(y)
+        ls = float(os.environ.get('MM_LS', '0.0'))
+        if ls > 0:
+            K = p.shape[1]
+            loss = -(w * ((1 - ls) * np.log(p[np.arange(n), y] + 1e-9) + ls * np.log(p + 1e-9).mean(1))).sum() / w.sum()
+            d = p - ls / K
+            d[np.arange(n), y] -= (1 - ls)
+        else:
+            loss = -(w * np.log(p[np.arange(n), y] + 1e-9)).sum() / w.sum()
+            d = p; d[np.arange(n), y] -= 1
+        d *= (w / w.sum())[:, None]
         g = {'P': d.T @ h, 'c': d.sum(0)}
         dh = d @ s.P; dz = dh * (1 - h * h)
         g['Wm'] = M.T @ dz; g['b'] = dz.sum(0)
@@ -87,14 +96,28 @@ if __name__ == '__main__':
     X = [(enc[q], features(q), li[l]) for l, q in rows]
     rng = np.random.default_rng(int(os.environ.get('MM_SEED', '1'))); model = Model(len(labels), rng)
     w = np.ones(len(X), np.float32)
+    sft_epochs = int(sys.argv[2]) if len(sys.argv) > 2 else 6
+    rl_rounds = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+    total_epochs = sft_epochs + rl_rounds * 2
+    cosine = os.environ.get('MM_COSINE') == '1'
+    base_lr = float(os.environ.get('MM_LR', '0.002'))
+    base_elr = float(os.environ.get('MM_ELR', '0.05'))
+    ep_done = 0
     def run(epochs, tag):
+        global ep_done
         for ep in range(epochs):
+            if cosine:
+                scale = 0.25 + 0.75 * 0.5 * (1 + np.cos(np.pi * ep_done / max(total_epochs - 1, 1)))
+                lr, elr = base_lr * scale, base_elr * scale
+            else:
+                lr, elr = base_lr, base_elr
             order = rng.permutation(len(X)); tot = 0; nb = 0
             for s0 in range(0, len(X), 256):
                 idx = order[s0:s0 + 256]
                 M = np.stack([X[i][0] for i in idx]); F = [X[i][1] for i in idx]; y = np.array([X[i][2] for i in idx]); ww = w[idx]
-                tot += model.step(M, F, y, ww); nb += 1
-            print(tag, 'epoch', ep, 'loss %.3f' % (tot / nb), flush=True)
+                tot += model.step(M, F, y, ww, lr=lr, elr=elr); nb += 1
+            ep_done += 1
+            print(tag, 'epoch', ep, 'lr %.4f loss %.3f' % (lr, tot / nb), flush=True)
     def reward():
         """可驗證的獎勵：每一題模型挑的條目對不對（自動判定）"""
         ok = np.zeros(len(X), bool)
@@ -103,8 +126,8 @@ if __name__ == '__main__':
             _, lg = model.forward(np.stack([X[i][0] for i in sl]), [X[i][1] for i in sl])
             ok[s0:s0 + len(sl)] = lg.argmax(1) == np.array([X[i][2] for i in sl])
         return ok
-    run(int(sys.argv[2]) if len(sys.argv) > 2 else 6, 'SFT')
-    for r in range(int(sys.argv[3]) if len(sys.argv) > 3 else 3):
+    run(sft_epochs, 'SFT')
+    for r in range(rl_rounds):
         ok = reward()
         print('RL round', r, 'reward (train acc) %.4f' % ok.mean(), 'wrong', (~ok).sum(), flush=True)
         w = np.where(ok, 1.0, 4.0).astype(np.float32)   # 答錯的加重

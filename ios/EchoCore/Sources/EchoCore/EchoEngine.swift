@@ -187,7 +187,9 @@ public final class EchoEngine {
         if r.lang == .zh, r.webQuery == nil, message.count <= 10, r.turn.text.count >= 40, r.turn.source == .knowledge,
            // 只在問多久、多少、要不要這類答案裡沒有的事時（「要買什麼」重講一次做法是對的）
            message.range(of: "多久|多少|幾|還救|會不會|要不要|可不可以|可以嗎|嗎$|嗎？$", options: .regularExpression) != nil,
-           let prevEcho = history.last(where: { $0.role == .echo })?.text, prevEcho.contains(String(r.turn.text.suffix(40))),
+           let prevEcho = history.last(where: { $0.role == .echo })?.text,
+           r.turn.text.count * 2 >= prevEcho.count,
+           prevEcho.contains(String(r.turn.text.suffix(40))),
            let prevUser = history.last(where: { $0.role == .user })?.text, Talk.clean(prevUser) != Talk.clean(message),
            message.range(of: "再說|再講|重複|再一次|再一遍|說什麼|蛤|什麼意思|沒聽懂|聽不懂|看不懂|簡單|白話|詳細|舉例|舉個|解釋|意思|清楚", options: .regularExpression) == nil {
             let topic = EchoEngine.dropFillers(prevUser)

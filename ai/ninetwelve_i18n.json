@@ -53,6 +53,7 @@
     "鄰居",
     "兄弟姐妹",
     "出門",
+    "接觸",
     "學業",
     "靈活",
     "好動",
@@ -220,7 +221,8 @@
     "奔波",
     "折騰",
     "奔波輾轉",
-    "貴人"
+    "貴人",
+    "社會"
    ],
    [
     "沉迷",
@@ -726,6 +728,7 @@
     "Neighbours",
     "Siblings",
     "Going out",
+    "Contact",
     "Studies",
     "Nimbleness",
     "Being on the move",
@@ -893,7 +896,8 @@
     "Running about",
     "Upheaval",
     "Being tossed from place to place",
-    "Benefactors"
+    "Benefactors",
+    "Society"
    ],
    [
     "Obsession",
@@ -1399,6 +1403,7 @@
     "Vecinos",
     "Hermanos",
     "Salir",
+    "Contacto",
     "Estudios",
     "Agilidad",
     "Estar en movimiento",
@@ -1566,7 +1571,8 @@
     "Ir de un lado a otro",
     "Trastorno",
     "Verse llevado de un lugar a otro",
-    "Benefactores"
+    "Benefactores",
+    "Sociedad"
    ],
    [
     "Obsesión",
@@ -2072,6 +2078,7 @@
     "Vicini",
     "Fratelli e sorelle",
     "Uscire",
+    "Contatto",
     "Studi",
     "Agilità",
     "Essere in movimento",
@@ -2239,7 +2246,8 @@
     "Correre di qua e di là",
     "Sconvolgimento",
     "Essere sballottati da un posto all'altro",
-    "Benefattori"
+    "Benefattori",
+    "Società"
    ],
    [
     "Ossessione",

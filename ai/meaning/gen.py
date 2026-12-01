@@ -75,12 +75,12 @@ for name, (kind, phrases) in entries.items():
         rows.append((name, q))
 
 # 危機（安全網）：上一輪自己寫、調整過的句子＋加上語氣詞的變化（獨立測試的句子不在這裡）
-crisis = [l.strip() for f in ('crisis_train.txt', 'crisis_train2.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
+crisis = [l.strip() for f in ('crisis_train.txt', 'crisis_train2.txt', 'crisis_train3.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
 for c in crisis:
     rows.append(('__crisis__', c))
     for _ in range(3): rows.append(('__crisis__', R.choice(FILL_PRE) + c + R.choice(FILL_END)))
 # 不是知識題（閒聊、心情、算命、工具）：重播題組裡引擎不是用知識庫回答的句子，加上不該觸發危機的句子
-none = [l.strip() for f in ('not_crisis_train.txt', 'not_crisis_train2.txt', 'chat_train.txt', 'chat_mentions.txt', 'chat_mentions.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
+none = [l.strip() for f in ('not_crisis_train.txt', 'not_crisis_train2.txt', 'not_crisis_train3.txt', 'chat_train.txt', 'chat_mentions.txt', 'chat_mentions.txt') for l in open(HERE + '/data/' + f, encoding='utf-8') if l.strip()]
 TIMES = ['今天', '明天', '這週', '這個月', '今年', '明年', '下個月', '今晚', '後天']
 ASPECT = ['', '感情', '事業', '財', '工作', '健康', '學業', '桃花', '人際']
 for _ in range(900):
