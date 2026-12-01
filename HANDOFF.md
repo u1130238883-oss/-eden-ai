@@ -1173,3 +1173,22 @@ heldout4 的追問也找到一個這一輪新加的錯：追問如果剛好用�
   - 擴充 `ai/intent/gen.py` 比較／因果／集合／推薦／是非問法（`HOLD`/`HOLD2` 完全不動），`ai/intent/train.py` 升級 `H=128`＋餘弦學習率＋標籤平滑＋Sparse AdamW。
   - `hold` 考試組 **`96.30%`**（+5.67%）；單次獨立測試 `hold2` (4,000 句) **`3822/4000 (95.55%)`**（舊版 `89.12%`，**+6.43%**，錯誤率減少超過一半）。
 - 同步更新 `MeaningMatchTests.swift` 與 `IntentTests.swift` 為 Python 精確對照值。
+
+---
+
+### Round 32（2026-12-01）— 全新神經情緒潛台詞大腦 (`affect.bin`) ＋ 五教師蒸餾意圖大腦 (`intent.bin`) ＋ 聯網搜索與神經語意重排升級
+- **全新神經情緒／潛台詞理解模型 `affect.bin`（`affect-f16-v1`, 2.27 MB, `H=128, B=8192, max_n=3`, 22 類, `affect_min=0.65`）**：
+  - `ai/affect/gen.py`＋`ai/affect/train.py`：以 512 維語意＋1～3 字片段雙分支 LayerNorm＋SiLU 殘差網路訓練 5 位異構老師集成並蒸餾成單一輕量模型，涵蓋 21 種日常情緒與 `info` 負例（31,600 訓練句，驗證與 dev/heldout 0 重疊）。
+  - 單次獨立盲測 `heldout`（330 句完全未見的間接情緒＋干擾知識題）：情緒 Top-1 **`238/252 (94.4%)`**，達標觸發 `p≥0.65` 召回 **`225/252 (89.3%)`**、精準度 **`225/228 (98.7%)`**，知識題誤觸 **`0/78 (100.0% 專一度)`**。
+  - 新增 `AffectNet.swift`＋`AffectNetTests.swift`，串接進 `ChatViewModel.swift` 與 `Affect.swift`（嚴格防呆：知識題、算命、翻譯、裝置故障絕不誤觸），並升級 `Talk.moodBody` 依情境（工作、感情、家人、學業、寵物等）給出更溫暖自然的人性化回應。
+- **`intent.bin`（`intent-f32-v1`, 6.43 MB, `D=48, H=128`）五教師多樣集成蒸餾**：
+  - 新增 `ai/intent/distill.py`：訓練 5 位異構老師（`D=48..64, H=128..192`＋語意雜訊＋SWA，五教師集成 `hold_test=96.83%`），以全類別精確軟機率蒸餾回原尺寸單一學生 `S1`。
+  - `hold_dev` **`96.67%`**、`hold_test` **`96.53%`**（Round 31：`96.53% / 96.30%`）；單次獨立盲測 `hold2` (4,000 句) **`3873/4000 (96.83%)`**（Round 31：`95.55%`，**+1.28%**，錯誤率再降 29%），並更新 `IntentTests.swift` 精確對照值。
+- **聯網搜索與最佳答案措辭大升級**：
+  - `WebSearch.swift`：新增 `bingNews` RSS 與 Google News 並查去重，並開放官方 MediaWiki 純文字摘要 API `wikiSearch`。
+  - `WebAgent.swift`：擴展人物題百科直查、新增防封鎖救援機制（搜尋引擎沒回結果時自動補查官方維基純文字摘要）、單主題最多並讀提升至 4 個來源。
+  - `Synthesize.swift`：導入 `Brain.shared`（`reader.bin` 512 維）對前 36 句候選做神經語意餘弦重排，讓同義換句話說的精準答案浮到第一名；並補強清除新聞導語／記者署名／「看更多」雜訊。
+  - `EchoEngine.swift`：新增 `intentWantsWeb(_:)`，當高把握 `Intent`（`p≥0.80`）判定為知識意圖且非閒聊／算命／情緒時自動上網查詢，不再漏接口語化陌生問題。
+- **`meaning.bin` 誠實留優決策**：
+  - 本輪在 `ai/meaning/train_v2.py` 加入 `--m-noise` 與軌跡內 `--swa-last`，新增 `natural23.tsv`（補齊全部 243 個零口語條目，+486 句）與 `not_crisis_train5.txt`（239 句非輕生反例），跨代 9 教師集成在開發集達 `144/185 (77.8%)`、`score=220.2`、`20/20` 危機 `0 FP`。
+  - 但單一學生 `v4_c3` 在嚴格單次盲測 `heldout4`（`77/97 = 79.4%`、4 題真錯、OOD 2 題真誤答）低於 Round 31 冠軍（`83/97 = 85.6%`、`74/74` 實質精確、`0/18` 真 OOD 誤答），故遵守「絕不倒退」原則**保留 Round 31 冠軍 `meaning.bin`（18.54 MB）**，並保留 `train_v2.py`、`natural23.tsv`、`not_crisis_train5.txt` 供下一輪無雜訊子句的乾淨訓練使用。

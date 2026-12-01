@@ -155,6 +155,8 @@ final class ChatViewModel: ObservableObject {
                 Intent.shared = try? Intent(bundle: .main)
                 // 意思比對：換了說法的問題、規則沒認出的想輕生的話（NineSun 自己訓練的模型，要用上面的閱讀模型）
                 MeaningMatch.shared = try? MeaningMatch(bundle: .main)
+                // 情緒與潛台詞理解：沒出現關鍵字的委屈、疲憊、焦慮、成就感等自然表達（要用上面的閱讀模型）
+                AffectNet.shared = try? AffectNet(bundle: .main)
                 let core = try PalaceCore(bundle: .main)
                 if let d = try? Data(contentsOf: Self.coreURL), let s = try? JSONDecoder().decode(PalaceCore.Snapshot.self, from: d) {
                     core.restore(s)

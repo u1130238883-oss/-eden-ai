@@ -1,0 +1,1 @@
+{"format": "affect-f16-v1", "labels": ["affection", "angry", "anxious", "apology", "bored", "complainAI", "confused", "excitedPlan", "frustrated", "goodNews", "grief", "happy", "info", "lonely", "praiseAI", "proudEffort", "regret", "sad", "scared", "sick", "tired", "worryOther"], "buckets": 8192, "hidden": 128, "enc": 512, "max_n": 3, "affect_min": 0.65}

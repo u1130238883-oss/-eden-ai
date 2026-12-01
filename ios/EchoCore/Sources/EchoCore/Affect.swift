@@ -147,6 +147,22 @@ public enum Affect {
             if [.anxious, .sad, .lonely, .scared, .angry, .tired, .frustrated, .regret, .sick, .goodNews, .happy].contains(m), asksThing(t) { return .info }
             return m
         }
+        // 規則沒認出關鍵字時，交給神經情緒模型（AffectNet）讀出潛台詞與間接情緒；
+        // 純粹問知識、問算命、翻譯、或名詞概念題絕不誤觸
+        if !asksThing(t),
+           t.range(of: "運勢|命盤|八字|紫微|流年|大運|九型|星座|合盤|算命|占卜|卦|塔羅", options: .regularExpression) == nil,
+           Translate.parse(raw) == nil,
+           let nm = AffectNet.shared?.mood(raw),
+           nm != .info, nm != .crisis {
+            if nm == .confused, t.range(of: "上課|老師|課|題目|數學|英文|國文|物理|化學|課本|書|文章|報告|說明書|合約|規定|帳單|醫生|日文|韓文", options: .regularExpression) != nil { return .info }
+            if nm == .grief, t.range(of: "(手機|電腦|筆電|電池|電瓶|螢幕|機車|車子|車|遊戲|網路|系統|程式|伺服器|平板|耳機|滑鼠|鍵盤|印表機|手錶)(又|整個|突然)?(死掉|死了|掛了|掛掉)", options: .regularExpression) != nil { return .info }
+            if nm == .goodNews, t.range(of: "怎麼領|如何領|去哪裡領|兌獎|領獎|不給我|沒考上|沒錄取|不知道(要|該)?(做|幹)什麼|迷茫|迷惘", options: .regularExpression) != nil { return .info }
+            if nm == .scared, t.contains("打雷"), t.range(of: "為什麼|怎麼形成|是什麼|可以|能不能|嗎", options: .regularExpression) != nil, t.range(of: "好怕|很怕|害怕|嚇", options: .regularExpression) == nil { return .info }
+            if [.anxious, .sad, .lonely, .scared, .angry, .tired, .frustrated, .regret, .sick, .goodNews, .happy].contains(nm),
+               raw.hasSuffix("嗎") || raw.hasSuffix("嗎？") || raw.hasSuffix("嗎?"),
+               !t.contains("我") { return .info }
+            return nm
+        }
         return .info
     }
 

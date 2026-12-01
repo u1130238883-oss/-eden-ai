@@ -248,9 +248,11 @@ public enum WebAgent {
         let briefTerm: String? = {
             guard zh, !fortune, let fr else { return nil }
             if let t = Understanding.workTitle(question) { return t }
-            // 只在「X 是什麼」「X 在講什麼」、或只丟一個作品名時用；問作者、年份、名單的照原本的方法查
-            // （把百科開頭當成一般網頁混進去，「紅樓夢的作者是誰」反而答成「中國古典章回小」）
-            if EchoEngine.bareTitle(Understanding.clean(question)) || fr.want == .definition { return fr.subject.count >= 1 && fr.subject.count <= 20 ? fr.subject : nil }
+            // 只在「X 是什麼」「X 是誰」「X 在講什麼」、或只丟一個作品名時用；問作者、年份、名單的照原本的方法查
+            if EchoEngine.bareTitle(Understanding.clean(question)) || fr.want == .definition || plan.kind == .person {
+                let s = fr.subject.isEmpty ? plan.core : fr.subject
+                return s.count >= 1 && s.count <= 20 ? s : nil
+            }
             return nil
         }()
         var brief: (title: String, text: String, url: String)?
@@ -272,7 +274,7 @@ public enum WebAgent {
             brief = await within(7) { await WebSearch.wikiBrief(t, L, work: briefWork, prefer: prefer) } ?? nil
             if let b = brief {
                 let asksWhat = Understanding.workTitle(question) != nil || EchoEngine.bareTitle(Understanding.clean(question))
-                let direct = fr?.want == .definition && !asksWhat ? WikiAnswer.define(subject: t, brief: b)
+                let direct = (fr?.want == .definition || plan.kind == .person) && !asksWhat ? WikiAnswer.define(subject: t, brief: b)
                     : asksWhat ? WikiAnswer.work(title: t, brief: b) : nil
                 // 自己知道這部作品，百科卻沒給故事（拿到的是同名的船、地名）：用自己知道的
                 // （只限作品：定義題百科的說明通常比自己的一兩句完整）
@@ -399,6 +401,27 @@ public enum WebAgent {
             }
         }
         if hits.isEmpty && lead == nil {
+            // 救援查詢：搜尋引擎暫時沒給結果或被擋時，改用官方維基百科純文字摘要 API 補查（不會抓頁尾雜訊）
+            if !fortune {
+                let wt = WebSearch.wikiTerm(question)
+                if zh, let wb = await within(5) { await WebSearch.wikiBrief(plan.core, L, work: briefWork) } ?? nil,
+                   let direct = WikiAnswer.define(subject: plan.core, brief: wb) {
+                    var r = Result(text: direct.text, card: nil, found: true, engines: ["wikibrief-rescue": 1])
+                    r.answered = true; r.confident = true; r.evidence = direct.evidence
+                    r.want = fr.map { SelfTuning.kind($0.want) }
+                    return r
+                }
+                let wh = await within(5) { await WebSearch.wikiSearch(wt, L) } ?? []
+                for raw in wh where !raw.snippet.isEmpty {
+                    let h = zh ? WebSearch.Hit(title: WebStrategy.toTraditional(raw.title), snippet: WebStrategy.toTraditional(raw.snippet), url: raw.url, engine: raw.engine) : raw
+                    if score(h.title + " " + h.snippet, terms) >= 1 {
+                        hits.append((-1, h))
+                    }
+                }
+                if !hits.isEmpty { engines["wiki-rescue"] = hits.count }
+            }
+        }
+        if hits.isEmpty && lead == nil {
             // 搜尋引擎把我們當成機器人擋住了：老實說，請使用者等一下再問（不是網路上沒有資料）
             var r = Result(text: WebSearch.resting ? Loc.s("webBlocked", L) : Loc.s("webFail", L, plan.keywords), card: nil, found: false, engines: engines)
             r.debug = "core=\(plan.core) topic=\(topic) need=\(need) terms=\(terms.sorted()) jobs=\(jobs.map(\.q)) dropped=\(dropped)"
@@ -406,7 +429,7 @@ public enum WebAgent {
         }
         func isTrusted(_ url: String) -> Bool { strat.trusted.contains { url.lowercased().contains($0) } }
 
-        // ④ 閱讀網頁：整體挑 2 個、每個小問題挑 1 個（可信的來源優先），同時打開
+        // ④ 閱讀網頁：整體挑 3～4 個、每個小問題挑 1 個（可信的來源優先），同時打開
         let howTo: Bool = { if let fr, case .steps = fr.want { return true }; return false }()
         func sourceQuality(_ h: WebSearch.Hit) -> Int {
             let host = WebSearch.host(h.url)
@@ -437,11 +460,11 @@ public enum WebAgent {
         }
         // 不讀維基百科（WebSearch.isWiki）：條目太長，抓不到重點
         var toRead: [WebSearch.Hit] = []
-        toRead += pick(-1, strat.angles.isEmpty ? 3 : 2).filter { h in !toRead.contains { $0.url == h.url } }
+        toRead += pick(-1, strat.angles.isEmpty ? 4 : 2).filter { h in !toRead.contains { $0.url == h.url } }
         for i in strat.angles.indices { for h in pick(i, 1) where !toRead.contains(where: { $0.url == h.url }) { toRead.append(h) } }
         let fetched = await withTaskGroup(of: (WebSearch.Hit, String?).self) { g -> [(WebSearch.Hit, String)] in
             // 最多打開幾個網頁，每個最多等 6 秒（慢的網站就跳過，不讓使用者一直等）
-            for h in toRead.prefix(strat.angles.isEmpty ? 3 : 5) { g.addTask { (h, await within(6) { await WebSearch.pageText(h.url, L) } ?? nil) } }
+            for h in toRead.prefix(strat.angles.isEmpty ? 4 : 5) { g.addTask { (h, await within(6) { await WebSearch.pageText(h.url, L) } ?? nil) } }
             var out: [(WebSearch.Hit, String)] = []
             for await (h, t) in g { if let t { out.append((h, t)) } }
             return out
@@ -851,7 +874,7 @@ public enum WebAgent {
                 if !pts.isEmpty { sections.append((a.title, pts)) }
             }
         } else if plan.kind == .news {
-            let heads = hits.filter { $0.hit.engine == "Google 新聞" }.prefix(6).map { WebStrategy.toTraditional($0.hit.snippet) }
+            let heads = hits.filter { $0.hit.engine == "Google 新聞" || $0.hit.engine == "Bing 新聞" }.prefix(6).map { WebStrategy.toTraditional($0.hit.snippet) }
             if !heads.isEmpty { sections.append(("最新消息", Array(heads))) }
             if lead2 == nil && !heads.isEmpty { answer = zh ? "我找到這些最新的相關新聞：" : "Latest related news:" }
         } else if synthesized {

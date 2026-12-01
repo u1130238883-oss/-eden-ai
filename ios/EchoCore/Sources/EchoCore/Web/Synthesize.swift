@@ -59,8 +59,13 @@ public enum Synthesize {
         // 去掉表情符號、[1] 這類註腳
         s = String(String.UnicodeScalarView(s.unicodeScalars.filter { !($0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0x2000 && $0.value != 0x3001)) }))
         s = s.replacingOccurrences(of: #"\[\d+\]|\[註\d*\]|\[來源請求\]"#, with: "", options: .regularExpression)
-        // 圖片說明（「Photo Credit: 某某 (某某) 正午陽光…」「圖片來源：…」）
-        s = s.replacingOccurrences(of: #"^(?i)(?:photo credit|圖片來源|圖片提供|圖／|圖/)\s*[:：]?[^，。]*?[)）]\s*"#, with: "", options: .regularExpression)
+        // 圖片與新聞導語說明（「Photo Credit: …」「圖片來源：…」「（中央社記者…）」「文／…」「記者XXX報導」「2025/04/12」）
+        s = s.replacingOccurrences(of: #"^(?i)(?:photo credit|圖片來源|圖片提供|資料來源)\s*[:：]?\s*[^，。]{0,24}(?:[)）]|\s+)"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^(?:圖／|圖/|文／|文/|責任編輯[:：]?|編輯[:：]?)\s*[^\s，。；：]{1,16}\s*"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^[（(](?:中央社|聯合報|自由時報|中時|路透|美聯社|綜合)[^）)]{0,24}[）)]\s*"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^(?:記者|特派員)[^，。]{1,12}(?:報導|整理|採訪)[：:，,\s]*"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^\d{4}[/\-年]\d{1,2}[/\-月]\d{1,2}日?\s*(?:[·・|｜\-]\s*)?"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"(?:…|\.{3,})?\s*(?:看更多|閱讀更多|繼續閱讀|原文網址|點我看更多).*$"#, with: "", options: .regularExpression)
         // 編號：「1.」「(2)」「三、」「Step 3：」「第一步，」「• 」
         let numbering = [#"^[\(（]?\d{1,2}[\)）\.、．:：]\s*"#, #"^[一二三四五六七八九十]{1,3}[、\.．:：]\s*"#, #"^(?i)(step|步驟)\s*\d+\s*[:：\.、]?\s*"#,
                          #"^第[一二三四五六七八九十\d]{1,3}(步|點|個|招|種)?[，、：:\s]*"#, #"^[•●○◆◇■□▶►★☆✓✔➤→·\-\*＊]+\s*"#]
@@ -74,11 +79,11 @@ public enum Synthesize {
         s = s.replacingOccurrences(of: #"[喔哦唷呦啦囉耶呢～~！!]+([。]?)$"#, with: "", options: .regularExpression)
         s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         // 太長：在逗號的地方切，留前面完整的部分（重點通常在前面）
-        if s.count > 80 {
+        if s.count > 88 {
             let cs = Array(s)
             var cut = 0
-            for (i, c) in cs.enumerated() where i < 80 && "，；,;".contains(c) { cut = i }
-            s = cut >= 20 ? String(cs[..<cut]) : String(cs[..<78])
+            for (i, c) in cs.enumerated() where i < 88 && "，；,;".contains(c) { cut = i }
+            s = cut >= 24 ? String(cs[..<cut]) : String(cs[..<86])
         }
         s = s.trimmingCharacters(in: CharacterSet(charactersIn: "，,、；;：: "))
         if let l = s.last, !"。！？.!?」）)".contains(l) { s += "。" }
@@ -281,6 +286,31 @@ public enum Synthesize {
             }
         }
         scored.sort { $0.1 > $1.1 }
+        // 用閱讀模型（reader.bin 512 維語意）對前 36 句候選做語意重排：
+        // 即使網頁用同義詞或換句話說回答，也能把最切題的那句推到最前面
+        if let brain = Brain.shared, scored.count >= 2 {
+            let qv = brain.meaning(question)
+            if !qv.isEmpty {
+                var qNormSq: Float = 0
+                for x in qv { qNormSq += x * x }
+                let qNorm = qNormSq.squareRoot()
+                if qNorm > 1e-5 {
+                    let limit = min(36, scored.count)
+                    for i in 0..<limit {
+                        let sv = brain.meaning(scored[i].0.text)
+                        guard sv.count == qv.count else { continue }
+                        var dot: Float = 0, sNormSq: Float = 0
+                        for j in 0..<qv.count { dot += qv[j] * sv[j]; sNormSq += sv[j] * sv[j] }
+                        let denom = qNorm * sNormSq.squareRoot()
+                        if denom > 1e-5 {
+                            let cos = Double(dot / denom)
+                            if cos > 0.35 { scored[i].1 += min(3.5, (cos - 0.35) * 5.0) }
+                        }
+                    }
+                    scored.sort { $0.1 > $1.1 }
+                }
+            }
+        }
         var pts: [Point] = []
         // 同一個重點的不同寫法各有幾個網站這樣寫：最後用最多網站寫的那個版本
         // （一個網站把 GDP 寫成「國民生產毛額」，三個網站寫「國內生產毛額」→ 用三個網站的）

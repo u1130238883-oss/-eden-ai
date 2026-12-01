@@ -1545,7 +1545,7 @@ public final class EchoEngine {
             raw = EchoEngine.celebrate(text)
         } else if let c = companionReply(text, L, ctx: ctx, palace: palace) {
             raw = c
-        } else if !asksMe, EchoEngine.infoQuestion(text) || EchoEngine.looksLikeQuestion(text) {
+        } else if !asksMe, EchoEngine.infoQuestion(text) || EchoEngine.looksLikeQuestion(text) || (L == .zh && mood == .info && EchoEngine.intentWantsWeb(text)) {
             // 在問問題（不是問 NineSun 自己）：上網查，不用本地寫死的答案
             var r = done(Loc.s("webAsk", L), .tool, palace)
             r.webQuery = EchoEngine.searchQuery(text)
@@ -2652,6 +2652,18 @@ public final class EchoEngine {
                   "cosa", "chi ", "dove", "quando", "come "]
         return (mark && (words.contains(where: { t.contains($0) }) || t.count >= 6)) || words.contains(where: { t.hasPrefix($0) })
             || en.contains(where: { t.hasPrefix($0) })
+    }
+
+    /// 口語問法沒有寫進規則（「好奇一下黑神話悟空評價」「想了解固態電池原理」），
+    /// 透過高精度的 Intent 模型確認它是在問知識題（而非聊天或算命），自動去網路查
+    static func intentWantsWeb(_ raw: String) -> Bool {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count >= 4, !fortuneAsk(t), !selfFeeling(t), !addressedToMe(t), !Companion.isSmallTalk(t) else { return false }
+        let personal = ["我覺得", "我好", "我很", "我最近", "我今天", "我的"]
+        if personal.contains(where: { t.hasPrefix($0) }) { return false }
+        guard let top = Intent.shared?.top(t), top.p >= 0.80 else { return false }
+        let webIntents: Set<String> = ["define", "items", "content", "reason", "compare", "recommend", "howto", "quantity", "person", "place", "time"]
+        return webIntents.contains(top.label)
     }
 
     /// 把口語問句整理成搜尋關鍵字

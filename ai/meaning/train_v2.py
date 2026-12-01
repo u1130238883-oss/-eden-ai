@@ -183,11 +183,14 @@ class ModelV2:
             lg_t -= lg_t.max(1, keepdims=True)
             pt = np.exp(lg_t)
             pt /= pt.sum(1, keepdims=True)
-            rem = np.maximum(np.float32(0.0), np.float32(1.0) - teach_prob.sum(1, keepdims=True))
-            tail_p = rem / np.float32(self.K - teach_idx.shape[1])
-            d_kd = pt - tail_p
-            for j in range(teach_idx.shape[1]):
-                d_kd[rows_ar, teach_idx[:, j]] -= (teach_prob[:, j] - tail_p[:, 0])
+            if teach_idx.shape[1] < self.K:
+                rem = np.maximum(np.float32(0.0), np.float32(1.0) - teach_prob.sum(1, keepdims=True))
+                tail_p = rem / np.float32(self.K - teach_idx.shape[1])
+                d_kd = pt - tail_p
+                for j in range(teach_idx.shape[1]):
+                    d_kd[rows_ar, teach_idx[:, j]] -= (teach_prob[:, j] - tail_p[:, 0])
+            else:
+                d_kd = pt - teach_prob
             kd_loss = -(w_norm * (teach_prob * np.log(pt[rows_ar[:, None], teach_idx] + 1e-9)).sum(1)).sum() * (kd_temp * kd_temp)
             loss = float((1.0 - kd_alpha) * hard_loss + kd_alpha * kd_loss)
             d = (np.float32(1.0 - kd_alpha) * d_hard + np.float32(kd_alpha * kd_temp) * d_kd) * w_norm[:, None]
@@ -416,6 +419,8 @@ def main():
     ap.add_argument('--teacher-kd', type=str, default='')
     ap.add_argument('--kd-alpha', type=float, default=0.5)
     ap.add_argument('--kd-temp', type=float, default=2.0)
+    ap.add_argument('--m-noise', type=float, default=0.0)
+    ap.add_argument('--swa-last', type=int, default=4)
     args = ap.parse_args()
 
     if args.gradcheck:
@@ -466,6 +471,8 @@ def main():
     # EMA shadow copy of dense weights (E updated at epoch end via EMA blend to stay fast)
     ema_dense = {k: getattr(model, k).copy() for k in ModelV2.DENSE_KEYS}
     ema_E = model.E.copy()
+    swa_sum = None
+    swa_n = 0
 
     w = np.ones(N, np.float32)
     total_epochs = args.sft + args.rl * 2
@@ -486,7 +493,7 @@ def main():
         t1, tn, ok, bad, ans = ev['total']
         cc, cn, cfp, cfn = ev['crisis']
         # Composite dev selection score: rewards top1, high-conf ok, crisis catch, penalizes wrong & crisis FP
-        comp = t1 + 0.6 * ok - 1.5 * bad + 1.5 * cc - 3.0 * cfp
+        comp = t1 + 0.6 * ok - 1.5 * bad + 1.5 * cc - 3.5 * cfp
         d0, d3, d4 = ev['dev'], ev['dev3'], ev['dev4']
         print(f"  [{tag}] dev={d0[0]}/{d0[1]}({d0[2]}ok/{d0[3]}x) dev3={d3[0]}/{d3[1]}({d3[2]}ok/{d3[3]}x) dev4={d4[0]}/{d4[1]}({d4[2]}ok/{d4[3]}x) | TOT top1={t1}/{tn} ({100*t1/tn:.1f}%) p>=.75: {ok}ok/{bad}x | crisis={cc}/{cn} fp={cfp}/{cfn} | score={comp:.1f}", flush=True)
         if comp > best_score:
@@ -500,7 +507,7 @@ def main():
             model.load_state_dict(saved)
 
     def run_epochs(n_ep, tag, use_kd=True):
-        nonlocal ep_done, ema_E
+        nonlocal ep_done, ema_E, swa_sum, swa_n
         for ep in range(n_ep):
             t_ep = time.time()
             # 1-epoch linear warmup then cosine decay to 0.15x
@@ -516,6 +523,8 @@ def main():
             for s0 in range(0, N, args.bs):
                 idx = order[s0:s0 + args.bs]
                 M_b = X_m[idx]
+                if args.m_noise > 0:
+                    M_b = M_b + rng.standard_normal(M_b.shape).astype(np.float32) * np.float32(args.m_noise)
                 F_b = [X_f[i] for i in idx]
                 y_b = X_y[idx]
                 w_b = w[idx]
@@ -542,12 +551,23 @@ def main():
                 else:
                     ema_E = 0.65 * ema_E + 0.35 * model.E
             ep_done += 1
+            if args.swa_last > 0 and ep_done > total_epochs - args.swa_last:
+                cur_st = model.state_dict()
+                if swa_sum is None:
+                    swa_sum = {k: v.copy() for k, v in cur_st.items()}
+                else:
+                    for k in swa_sum:
+                        swa_sum[k] += cur_st[k]
+                swa_n += 1
             print(f"{tag} ep {ep+1}/{n_ep} (tot {ep_done}/{total_epochs}) lr={lr:.4f} loss={tot_loss/nb:.3f} ({time.time()-t_ep:.1f}s)", flush=True)
             if ep_done >= 4 or ep == n_ep - 1:
                 score_dev(f"{tag}_e{ep+1}")
                 if args.ema > 0 and ep_done >= 5:
                     st_ema = dict(ema_dense); st_ema['E'] = ema_E
                     score_dev(f"{tag}_e{ep+1}_EMA", st_ema)
+                if swa_n >= 2 and ep_done == total_epochs:
+                    st_swa = {k: v / np.float32(swa_n) for k, v in swa_sum.items()}
+                    score_dev(f"SWA_{swa_n}", st_swa)
 
     def reward_eval():
         ok = np.zeros(N, bool)

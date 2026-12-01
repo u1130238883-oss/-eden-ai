@@ -490,7 +490,7 @@ public enum WebSearch {
 
     static func wikiHost(_ L: Lang) -> String { "\(L.rawValue).wikipedia.org" }
 
-    static func wikiSearch(_ q: String, _ L: Lang) async -> [Hit] {
+    public static func wikiSearch(_ q: String, _ L: Lang) async -> [Hit] {
         let host = wikiHost(L)
         let variant = L == .zh ? "&variant=zh-tw&uselang=zh-tw" : ""
         guard let url = URL(string: "https://\(host)/w/api.php?action=query&generator=search&gsrlimit=4&gsrsearch=\(enc(q))&prop=extracts&exintro=1&explaintext=1&exsentences=3&exlimit=4&format=json&utf8=1\(variant)"),
@@ -670,8 +670,23 @@ public enum WebSearch {
         }
     }
 
+    static func bingNews(_ q: String, _ L: Lang) async -> [Hit] {
+        let mkt = market(L)
+        guard let url = URL(string: "https://www.bing.com/news/search?q=\(enc(q))&format=rss&mkt=\(mkt)"),
+              let xml = await text(url, L, ua: desktopUA) else { return [] }
+        return rssItems(xml).prefix(6).map {
+            Hit(title: $0.title, snippet: $0.date.isEmpty ? $0.desc : "[\(shortDate($0.date))] " + $0.desc, url: bingRealURL($0.link), engine: "Bing 新聞")
+        }
+    }
+
     static func newsIf(_ on: Bool, _ q: String, _ L: Lang) async -> [Hit] {
-        on ? await googleNews(q, L) : []
+        guard on else { return [] }
+        async let g = googleNews(q, L)
+        async let b = bingNews(q, L)
+        let (gr, br) = await (g, b)
+        var seen = Set<String>(), out: [Hit] = []
+        for h in gr + br where seen.insert(normURL(h.url)).inserted { out.append(h) }
+        return Array(out.prefix(8))
     }
 
     static func shortDate(_ rfc: String) -> String {
