@@ -254,8 +254,8 @@ struct ZButtonStyle: ButtonStyle {
                     CutCorner().stroke(Color.black, lineWidth: 3)
                 }
             )
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.78), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
     }
 }
 
@@ -310,7 +310,6 @@ struct YearSwitcher: View {
                 .background(Circle().fill(Z.lime))
                 .overlay(Circle().stroke(Color.black, lineWidth: 3))
         }
-        .buttonStyle(.plain)
     }
 }
 
@@ -326,7 +325,7 @@ struct ZSegments<T: Hashable>: View {
                 Button {
                     guard selection != item.0 else { return }
                     Z.haptic(.light)
-                    selection = item.0
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = item.0 }
                 } label: {
                     Text(item.1)
                         .font(Z.title(16))
@@ -335,7 +334,6 @@ struct ZSegments<T: Hashable>: View {
                         .padding(.vertical, 10)
                         .background(Capsule().fill(selection == item.0 ? Z.lime : Z.panel2))
                 }
-                .buttonStyle(.plain)
             }
         }
         .padding(5)
@@ -358,37 +356,14 @@ struct Slant: Shape {
     }
 }
 
-/// 合盤橫條：兩人名字膠囊（電視螢幕風）
-struct SynastryBar: View {
-    let names: String
-
-    var body: some View {
-        ZStack {
-            Capsule().fill(Color.black)
-            Capsule().stroke(Z.panel2, lineWidth: 6)
-            ZStack {
-                Capsule().fill(Z.lime.opacity(0.16))
-                ScanlinesView(dark: true)
-                    .clipShape(Capsule())
-                Capsule().stroke(Z.lime, lineWidth: 3)
-                Text(names)
-                    .font(Z.title(24))
-                    .foregroundColor(Z.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.horizontal, 18)
-            }
-            .padding(12)
-        }
-        .frame(height: 100)
-    }
-}
-
-/// 名字合盤橫幅：左「我的靈數」、中「// SYNASTRY + 大寫名字 + 條紋」、右「字母數」
-struct NameSynastryBar: View {
-    let lifeNumber: Int
-    let name: String
-    let count: Int
+/// 合盤雙色斜切橫幅（名字合盤與生日合盤共用）
+struct SynastryBanner: View {
+    let leftTop: String
+    let leftNumber: Int
+    let centerTitle: String
+    let rightTop: String
+    let rightNumber: Int
+    var rightBottom: String? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -402,12 +377,12 @@ struct NameSynastryBar: View {
                 Slant(skew: 10)
                     .stroke(Color.black, lineWidth: 2.5)
                 VStack(spacing: 1) {
-                    Text(L("我的靈數", "MY NUM", "MI NÚM", "MIO NUM"))
+                    Text(leftTop)
                         .font(Z.title(11))
                         .foregroundColor(.black)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("\(lifeNumber)")
+                    Text("\(leftNumber)")
                         .font(Z.title(38))
                         .foregroundColor(.black)
                         .lineLimit(1)
@@ -421,7 +396,7 @@ struct NameSynastryBar: View {
                 Text("// SYNASTRY")
                     .font(Z.mono(11))
                     .foregroundColor(Z.lime)
-                Text(name.uppercased())
+                Text(centerTitle)
                     .font(Z.title(24))
                     .foregroundColor(Z.text)
                     .lineLimit(1)
@@ -432,7 +407,7 @@ struct NameSynastryBar: View {
             }
             .frame(maxWidth: .infinity)
 
-            // 右：字母數量斜切方塊
+            // 右：對方靈數 或 字母數量斜切方塊
             ZStack {
                 Slant(skew: 10)
                     .fill(Z.lime)
@@ -441,21 +416,23 @@ struct NameSynastryBar: View {
                     .fill(Z.orange)
                 Slant(skew: 10)
                     .stroke(Color.black, lineWidth: 2.5)
-                VStack(spacing: 0) {
-                    Text(L("字母", "COUNT", "LETRAS", "LETTERE"))
+                VStack(spacing: rightBottom == nil ? 1 : 0) {
+                    Text(rightTop)
                         .font(Z.title(11))
                         .foregroundColor(.black)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("\(count)")
-                        .font(Z.title(34))
+                    Text("\(rightNumber)")
+                        .font(Z.title(rightBottom == nil ? 38 : 34))
                         .foregroundColor(.black)
                         .lineLimit(1)
-                    Text(L("個字母", "LETTERS", "TOTAL", "TOTALE"))
-                        .font(Z.title(10))
-                        .foregroundColor(.black)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    if let rightBottom {
+                        Text(rightBottom)
+                            .font(Z.title(10))
+                            .foregroundColor(.black)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
                 .padding(.horizontal, 10)
             }
@@ -471,6 +448,41 @@ struct NameSynastryBar: View {
                     .clipShape(CutCorner(cut: 16))
                 CutCorner(cut: 16).stroke(Z.lime, lineWidth: 2)
             }
+        )
+    }
+}
+
+/// 名字合盤橫幅
+struct NameSynastryBar: View {
+    let lifeNumber: Int
+    let name: String
+    let count: Int
+
+    var body: some View {
+        SynastryBanner(
+            leftTop: L("我的靈數", "MY NUM", "MI NÚM", "MIO NUM"),
+            leftNumber: lifeNumber,
+            centerTitle: name.uppercased(),
+            rightTop: L("字母", "COUNT", "LETRAS", "LETTERE"),
+            rightNumber: count,
+            rightBottom: L("個字母", "LETTERS", "TOTAL", "TOTALE")
+        )
+    }
+}
+
+/// 生日合盤橫幅：左「我的靈數」、中「// SYNASTRY + 雙方名字 + 條紋」、右「對方靈數」
+struct BirthSynastryBar: View {
+    let myNumber: Int
+    let names: String
+    let theirNumber: Int
+
+    var body: some View {
+        SynastryBanner(
+            leftTop: L("我的靈數", "MY NUM", "MI NÚM", "MIO NUM"),
+            leftNumber: myNumber,
+            centerTitle: names,
+            rightTop: L("對方靈數", "THEIRS", "SU NÚM", "SUO NUM"),
+            rightNumber: theirNumber
         )
     }
 }

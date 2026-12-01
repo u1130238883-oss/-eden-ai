@@ -395,22 +395,22 @@ struct MatchTab: View {
                         nameResult(me, n)
                         Button(L("換一個名字", "Try another name", "Otro nombre", "Un altro nome")) {
                             Z.haptic(.light)
-                            nameMatch = nil
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { nameMatch = nil }
                         }
                         .buttonStyle(ZButtonStyle(color: Z.cyan))
                     } else if let p = current {
                         result(me, p)
                         Button(L("重新合盤", "Combine again", "Combinar de nuevo", "Combina di nuovo")) {
                             Z.haptic(.light)
-                            current = nil
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { current = nil }
                         }
                         .buttonStyle(ZButtonStyle(color: Z.cyan))
                     } else {
                         NameInputCard(holder: holder) { target in
-                            nameMatch = target
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { nameMatch = target }
                         }
                         BirthInputSection(holder: holder) { person in
-                            current = person
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { current = person }
                         }
                     }
                 }
@@ -439,7 +439,18 @@ struct MatchTab: View {
     private func result(_ me: Destiny, _ p: Person) -> some View {
         let other = Destiny(birth: p.birth, anchor: store.anchor)
         let s = me.synastry(with: other)
-        SynastryBar(names: "\(store.displayName) & \(p.name)")
+        BirthSynastryBar(myNumber: me.lifeNumber,
+                         names: "\(store.displayName) & \(p.name)",
+                         theirNumber: other.lifeNumber)
+
+        HStack(spacing: 10) {
+            Text("// 12 PALACES")
+                .font(Z.mono(11))
+                .foregroundColor(Z.lime)
+            HazardStripes(color: Z.lime, stripe: 8)
+                .frame(height: 6)
+                .clipShape(Capsule())
+        }
 
         ForEach(s.chart) { r in
             SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r) {
