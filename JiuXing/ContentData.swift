@@ -6,7 +6,7 @@ enum ContentData {
         [
             ("自我", ["自己", "煩躁", "躁動", "情緒化", "沖動", "生氣", "上火", "激動", "傷害"]),
             ("物質", ["食物", "物質", "我的錢", "清秀的人", "開銷", "正財", "價值觀", "認知", "動力"]),
-            ("交流", ["交流", "交談", "思考", "思想", "思維活躍", "學習", "語言", "年齡比本人小的人", "同輩", "同事", "同學", "同胞", "鄰居", "兄弟姐妹", "出門", "學業", "靈活", "好動", "離開", "分離", "走了", "活力", "新鮮感", "精神"]),
+            ("交流", ["交流", "交談", "思考", "思想", "思維活躍", "學習", "語言", "年齡比本人小的人", "同輩", "同事", "同學", "同胞", "鄰居", "兄弟姐妹", "出門", "接觸", "學業", "靈活", "好動", "離開", "分離", "走了", "活力", "新鮮感", "精神"]),
             ("家庭", ["家庭", "安全感", "敏感", "焦慮", "脆弱", "空落", "擔心", "擔憂", "內省", "內耗", "居住環境", "原生家庭", "出生環境", "出生國家", "女性", "母親"]),
             ("桃花", ["受人關注", "娛樂", "享樂", "快樂", "桃花", "吸引力", "性", "引人矚目", "戀愛", "男性", "被看見", "父親"]),
             ("勞碌", ["勞碌", "忙碌", "思緒混亂無序", "心累", "勞累", "緊張", "議論", "日常的事物", "勞動", "想得多", "社交", "交際", "想法", "聚焦", "執念", "重複的事情", "注意力", "反覆"]),
@@ -20,7 +20,7 @@ enum ContentData {
         [
             ("Self", ["self", "irritability", "restlessness", "moodiness", "impulsiveness", "anger", "inner heat", "agitation", "harm"]),
             ("Material", ["food", "material things", "my money", "refined people", "expenses", "earned income", "values", "cognition", "drive"]),
-            ("Communication", ["communication", "conversation", "thinking", "thoughts", "active mind", "learning", "language", "younger people", "peers", "colleagues", "classmates", "compatriots", "neighbors", "siblings", "going out", "studies", "flexibility", "being active", "leaving", "separation", "gone", "vitality", "sense of novelty", "spirit"]),
+            ("Communication", ["communication", "conversation", "thinking", "thoughts", "active mind", "learning", "language", "younger people", "peers", "colleagues", "classmates", "compatriots", "neighbors", "siblings", "going out", "contact", "studies", "flexibility", "being active", "leaving", "separation", "gone", "vitality", "sense of novelty", "spirit"]),
             ("Home", ["family", "sense of security", "sensitivity", "anxiety", "fragility", "emptiness", "worry", "concern", "introspection", "inner drain", "living environment", "family of origin", "birth environment", "birth country", "women", "mother"]),
             ("Romance", ["attention from others", "entertainment", "pleasure", "happiness", "romance", "attraction", "sex", "standing out", "love", "men", "being seen", "father"]),
             ("Toil", ["toil", "busyness", "scattered thoughts", "mental fatigue", "exhaustion", "tension", "gossip", "daily matters", "labor", "overthinking", "socializing", "networking", "ideas", "focus", "fixation", "repetitive tasks", "attention", "repetition"]),
@@ -34,7 +34,7 @@ enum ContentData {
         [
             ("Sé", ["sé stessi", "irritabilità", "inquietudine", "emotività", "impulsività", "rabbia", "calore interiore", "agitazione", "ferite"]),
             ("Materia", ["cibo", "beni materiali", "i miei soldi", "persone raffinate", "spese", "reddito", "valori", "cognizione", "motivazione"]),
-            ("Comunicazione", ["comunicazione", "conversazione", "pensiero", "idee", "mente attiva", "studio", "lingua", "persone più giovani", "coetanei", "colleghi", "compagni di classe", "compatrioti", "vicini", "fratelli e sorelle", "uscire", "scuola", "flessibilità", "dinamismo", "partire", "separazione", "andarsene", "vitalità", "senso di novità", "spirito"]),
+            ("Comunicazione", ["comunicazione", "conversazione", "pensiero", "idee", "mente attiva", "studio", "lingua", "persone più giovani", "coetanei", "colleghi", "compagni di classe", "compatrioti", "vicini", "fratelli e sorelle", "uscire", "contatto", "scuola", "flessibilità", "dinamismo", "partire", "separazione", "andarsene", "vitalità", "senso di novità", "spirito"]),
             ("Casa", ["famiglia", "sicurezza", "sensibilità", "ansia", "fragilità", "vuoto", "preoccupazione", "apprensione", "introspezione", "logorio interiore", "ambiente di vita", "famiglia d'origine", "ambiente di nascita", "paese di nascita", "donne", "madre"]),
             ("Romanticismo", ["attenzione altrui", "svago", "piacere", "felicità", "romanticismo", "attrazione", "sesso", "farsi notare", "amore", "uomini", "essere visti", "padre"]),
             ("Fatica", ["fatica", "impegni", "pensieri confusi", "stanchezza mentale", "sfinimento", "tensione", "pettegolezzi", "faccende quotidiane", "lavoro manuale", "pensare troppo", "socialità", "relazioni", "idee", "concentrazione", "fissazioni", "compiti ripetitivi", "attenzione", "ripetizione"]),
@@ -48,7 +48,7 @@ enum ContentData {
         [
             ("Yo", ["uno mismo", "irritabilidad", "inquietud", "emotividad", "impulsividad", "enojo", "calor interno", "agitación", "daño"]),
             ("Materia", ["comida", "bienes materiales", "mi dinero", "gente refinada", "gastos", "ingresos", "valores", "cognición", "motivación"]),
-            ("Comunicación", ["comunicación", "conversación", "pensamiento", "ideas", "mente activa", "aprendizaje", "idioma", "personas más jóvenes", "pares", "compañeros de trabajo", "compañeros de clase", "compatriotas", "vecinos", "hermanos", "salir", "estudios", "flexibilidad", "ser activo", "irse", "separación", "marcharse", "vitalidad", "sensación de novedad", "espíritu"]),
+            ("Comunicación", ["comunicación", "conversación", "pensamiento", "ideas", "mente activa", "aprendizaje", "idioma", "personas más jóvenes", "pares", "compañeros de trabajo", "compañeros de clase", "compatriotas", "vecinos", "hermanos", "salir", "contacto", "estudios", "flexibilidad", "ser activo", "irse", "separación", "marcharse", "vitalidad", "sensación de novedad", "espíritu"]),
             ("Hogar", ["familia", "seguridad", "sensibilidad", "ansiedad", "fragilidad", "vacío", "preocupación", "inquietud", "introspección", "desgaste interno", "entorno de vida", "familia de origen", "entorno de nacimiento", "país de nacimiento", "mujeres", "madre"]),
             ("Romance", ["atención ajena", "entretenimiento", "placer", "felicidad", "romance", "atracción", "sexo", "destacar", "amor", "hombres", "ser visto", "padre"]),
             ("Afán", ["afán", "ocupación", "pensamientos desordenados", "cansancio mental", "agotamiento", "tensión", "chismes", "asuntos diarios", "trabajo físico", "pensar demasiado", "vida social", "relaciones", "ideas", "enfoque", "obsesiones", "tareas repetitivas", "atención", "repetición"]),

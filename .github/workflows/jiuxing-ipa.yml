@@ -66,8 +66,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: jiuxing-ipa-2026-11-30
-          name: Nine & Twelve (JiuXing) IPA（2026-11-30，刪大運被影響、11宮加社會）
+          tag_name: jiuxing-ipa-2026-11-30b
+          name: Nine & Twelve (JiuXing) IPA（2026-11-30b，3宮加接觸、11宮加社會、刪大運被影響）
           prerelease: true
           files: NineAndTwelve.ipa
           body: 未簽名的 IPA（com.minrifumknri.jiuxing，Xcode 26 編譯），請用 Sideloadly / AltStore / TrollStore 等工具簽名安裝。
