@@ -674,8 +674,10 @@ public enum WebSearch {
         let mkt = market(L)
         guard let url = URL(string: "https://www.bing.com/news/search?q=\(enc(q))&format=rss&mkt=\(mkt)"),
               let xml = await text(url, L, ua: desktopUA) else { return [] }
-        return rssItems(xml).prefix(6).map {
-            Hit(title: $0.title, snippet: $0.date.isEmpty ? $0.desc : "[\(shortDate($0.date))] " + $0.desc, url: bingRealURL($0.link), engine: "Bing 新聞")
+        return rssItems(xml).prefix(6).map { item in
+            let body = item.desc.isEmpty ? item.title : item.desc
+            let date = item.date.map { " · " + shortDate($0) } ?? ""
+            return Hit(title: item.title, snippet: body + date, url: bingRealURL(item.link), engine: "Bing 新聞")
         }
     }
 
