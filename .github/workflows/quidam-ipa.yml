@@ -63,9 +63,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: quidam-ipa-2026-11-30b
-          name: Quidam IPA（2026-11-30b，啟動頁新圖標、名字合盤還原、命盤十二宮修正、流暢度優化）
+          tag_name: quidam-ipa-2026-11-30c
+          name: Quidam IPA（2026-11-30c，修復合盤黑屏與排版、徹底消除卡頓、強制刷新新啟動圖標）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: dist/Quidam.ipa
-          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune）：12宮含義四語100%對齊最新版（3宮出門後加接觸、11宮加社會）、啟動頁換成 Quidam 9太陽圖標、命盤本命十二宮移除下行統計與首行高亮、名字合盤完整還原橫幅與字母徽章排版、全面渲染與快取優化提升順滑手感。
+          body: 未簽名 IPA（Quidam v1.1 build 3 / com.phantomthieves.fortune）：修復合盤黑屏與下方生日合盤排版、移除全部 Canvas/drawingGroup 改用極小平鋪紋理、移除 LazyVStack 與隱藏分頁常駐、隔離輸入框與生日滾輪避免打字卡頓、刪除舊 LaunchLogo 並改用 QuidamSplash 與升版號強制刷新 iOS 啟動頁快取。

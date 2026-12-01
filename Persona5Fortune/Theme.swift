@@ -48,29 +48,77 @@ enum Z {
     static func mono(_ size: CGFloat = 11) -> Font { .system(size: size, weight: .heavy, design: .monospaced) }
 }
 
+// MARK: - 預先渲染極小紋理（一次生成、零 Canvas、零 drawingGroup 離屏紋理開銷）
+
+private enum PatternTiles {
+    static let dotGrid: UIImage = {
+        let size = CGSize(width: 18, height: 18)
+        let r = UIGraphicsImageRenderer(size: size)
+        return r.image { ctx in
+            UIColor(white: 1, alpha: 0.07).setFill()
+            ctx.cgContext.fillEllipse(in: CGRect(x: 0, y: 0, width: 1.6, height: 1.6))
+        }
+    }()
+
+    static let scanlineLight: UIImage = {
+        let size = CGSize(width: 2, height: 4)
+        let r = UIGraphicsImageRenderer(size: size)
+        return r.image { ctx in
+            UIColor(white: 1, alpha: 0.055).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 2, height: 1))
+        }
+    }()
+
+    static let scanlineDark: UIImage = {
+        let size = CGSize(width: 2, height: 3)
+        let r = UIGraphicsImageRenderer(size: size)
+        return r.image { ctx in
+            UIColor(white: 0, alpha: 0.28).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 2, height: 1))
+        }
+    }()
+
+    static let limeStripe10 = makeHazard(UIColor(red: 0.83, green: 1.0, blue: 0.12, alpha: 1), stripe: 10)
+    static let limeStripe7 = makeHazard(UIColor(red: 0.83, green: 1.0, blue: 0.12, alpha: 1), stripe: 7)
+    static let orangeStripe10 = makeHazard(UIColor(red: 1.0, green: 0.42, blue: 0.08, alpha: 1), stripe: 10)
+
+    static func hazard(isOrange: Bool, stripe: CGFloat) -> UIImage {
+        if isOrange { return orangeStripe10 }
+        return stripe <= 8 ? limeStripe7 : limeStripe10
+    }
+
+    private static func makeHazard(_ color: UIColor, stripe: CGFloat) -> UIImage {
+        let p = stripe * 2
+        let size = CGSize(width: p, height: p)
+        let r = UIGraphicsImageRenderer(size: size)
+        return r.image { ctx in
+            UIColor.black.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            color.setFill()
+            let cg = ctx.cgContext
+            for x in [-p, 0, p] {
+                cg.beginPath()
+                cg.move(to: CGPoint(x: x, y: p))
+                cg.addLine(to: CGPoint(x: x + p, y: 0))
+                cg.addLine(to: CGPoint(x: x + p + stripe, y: 0))
+                cg.addLine(to: CGPoint(x: x + stripe, y: p))
+                cg.closePath()
+                cg.fillPath()
+            }
+        }
+    }
+}
+
 // MARK: - Shapes
 
-/// 黃黑警示條紋（單一 Path 批次繪製 + GPU 快取）
+/// 黃黑警示條紋（預先渲染平鋪紋理，0ms GPU 開銷）
 struct HazardStripes: View {
     var color: Color = Z.lime
     var stripe: CGFloat = 10
 
     var body: some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
-            var p = Path()
-            var x: CGFloat = -size.height
-            while x < size.width + size.height {
-                p.move(to: CGPoint(x: x, y: size.height))
-                p.addLine(to: CGPoint(x: x + size.height, y: 0))
-                p.addLine(to: CGPoint(x: x + size.height + stripe, y: 0))
-                p.addLine(to: CGPoint(x: x + stripe, y: size.height))
-                p.closeSubpath()
-                x += stripe * 2
-            }
-            ctx.fill(p, with: .color(color))
-        }
-        .drawingGroup(opaque: true)
+        Image(uiImage: PatternTiles.hazard(isOrange: color == Z.orange, stripe: stripe))
+            .resizable(resizingMode: .tile)
     }
 }
 
@@ -91,35 +139,29 @@ struct CutCorner: Shape {
     }
 }
 
+private struct TopRightAccent: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.width * 0.55, y: 0))
+        p.addLine(to: CGPoint(x: r.width, y: 0))
+        p.addLine(to: CGPoint(x: r.width, y: r.height * 0.22))
+        p.closeSubpath()
+        return p
+    }
+}
+
 // MARK: - 背景
 
-/// 點陣深色背景（所有點位合併為單一 Path 並快取為 Metal 紋理，避免捲動或彈窗重繪卡頓）
+/// 點陣深色背景（18×18 極小紋理平鋪，零 Canvas 與離屏渲染開銷）
 struct ZBackground: View {
     var body: some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Z.bg))
-            // 點陣（單一 Path 一次送出 GPU）
-            var dots = Path()
-            let step: CGFloat = 18
-            var y: CGFloat = 0
-            while y < size.height {
-                var x: CGFloat = 0
-                while x < size.width {
-                    dots.addEllipse(in: CGRect(x: x, y: y, width: 1.6, height: 1.6))
-                    x += step
-                }
-                y += step
-            }
-            ctx.fill(dots, with: .color(.white.opacity(0.07)))
-            // 斜向色塊
-            var p = Path()
-            p.move(to: CGPoint(x: size.width * 0.55, y: 0))
-            p.addLine(to: CGPoint(x: size.width, y: 0))
-            p.addLine(to: CGPoint(x: size.width, y: size.height * 0.22))
-            p.closeSubpath()
-            ctx.fill(p, with: .color(Z.lime.opacity(0.06)))
+        ZStack {
+            Z.bg
+            Image(uiImage: PatternTiles.dotGrid)
+                .resizable(resizingMode: .tile)
+            TopRightAccent()
+                .fill(Z.lime.opacity(0.06))
         }
-        .drawingGroup(opaque: true)
         .ignoresSafeArea()
     }
 }
@@ -158,22 +200,13 @@ struct ZCard<Content: View>: View {
     }
 }
 
-/// 掃描線層（單一 Path 批次繪製）
+/// 掃描線層（預先渲染極小平鋪紋理）
 struct ScanlinesView: View {
-    var color: Color = .white.opacity(0.05)
-    var step: CGFloat = 4
+    var dark: Bool = false
 
     var body: some View {
-        Canvas { ctx, size in
-            var p = Path()
-            var y: CGFloat = 0
-            while y < size.height {
-                p.addRect(CGRect(x: 0, y: y, width: size.width, height: 1))
-                y += step
-            }
-            ctx.fill(p, with: .color(color))
-        }
-        .drawingGroup()
+        Image(uiImage: dark ? PatternTiles.scanlineDark : PatternTiles.scanlineLight)
+            .resizable(resizingMode: .tile)
     }
 }
 
@@ -222,17 +255,7 @@ struct ZButtonStyle: ButtonStyle {
                 }
             )
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.72), value: configuration.isPressed)
-    }
-}
-
-/// 清單列與卡片的輕盈按壓回饋（敏捷不黏滯）
-struct RowPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.8), value: configuration.isPressed)
+            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.78), value: configuration.isPressed)
     }
 }
 
@@ -287,7 +310,7 @@ struct YearSwitcher: View {
                 .background(Circle().fill(Z.lime))
                 .overlay(Circle().stroke(Color.black, lineWidth: 3))
         }
-        .buttonStyle(RowPressStyle())
+        .buttonStyle(.plain)
     }
 }
 
@@ -303,7 +326,7 @@ struct ZSegments<T: Hashable>: View {
                 Button {
                     guard selection != item.0 else { return }
                     Z.haptic(.light)
-                    withAnimation(.spring(response: 0.22, dampingFraction: 0.85)) { selection = item.0 }
+                    selection = item.0
                 } label: {
                     Text(item.1)
                         .font(Z.title(16))
@@ -345,7 +368,7 @@ struct SynastryBar: View {
             Capsule().stroke(Z.panel2, lineWidth: 6)
             ZStack {
                 Capsule().fill(Z.lime.opacity(0.16))
-                ScanlinesView(color: Color.black.opacity(0.28), step: 3)
+                ScanlinesView(dark: true)
                     .clipShape(Capsule())
                 Capsule().stroke(Z.lime, lineWidth: 3)
                 Text(names)
@@ -444,7 +467,7 @@ struct NameSynastryBar: View {
             ZStack {
                 CutCorner(cut: 16).fill(Z.lime).offset(x: 4, y: 4)
                 CutCorner(cut: 16).fill(Color(red: 0.06, green: 0.08, blue: 0.07))
-                ScanlinesView(color: .white.opacity(0.06), step: 4)
+                ScanlinesView()
                     .clipShape(CutCorner(cut: 16))
                 CutCorner(cut: 16).stroke(Z.lime, lineWidth: 2)
             }

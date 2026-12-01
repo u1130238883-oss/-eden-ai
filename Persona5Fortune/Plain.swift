@@ -168,7 +168,7 @@ struct SimpleRow: View {
             .background(RoundedRectangle(cornerRadius: 14).fill(highlight ? Z.lime : Z.panel2))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black, lineWidth: 2))
         }
-        .buttonStyle(RowPressStyle())
+        .buttonStyle(.plain)
     }
 
     private var labelText: some View {
@@ -225,7 +225,7 @@ struct NameMatchRow: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(Z.panel2))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 2.5))
         }
-        .buttonStyle(RowPressStyle())
+        .buttonStyle(.plain)
     }
 }
 
@@ -319,7 +319,7 @@ struct DetailSheet: View {
         ZStack {
             ZBackground()
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Text(detail.title)
                             .font(Z.title(24))
@@ -335,7 +335,7 @@ struct DetailSheet: View {
                                 .frame(width: 38, height: 38)
                                 .background(Circle().fill(Z.lime))
                         }
-                        .buttonStyle(RowPressStyle())
+                        .buttonStyle(.plain)
                         .accessibilityLabel(L("關閉", "Close", "Cerrar", "Chiudi"))
                     }
 
@@ -360,7 +360,7 @@ struct DetailSheet: View {
                     topicCard(Words.palace(r.palace), r.palace, color: Z.pink)
 
                     ForEach(detail.sections.filter { !$0.items.isEmpty }) { sec in
-                        LazyVStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(sec.title)
                                 .font(Z.title(13))
                                 .foregroundColor(.black)

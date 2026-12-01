@@ -275,6 +275,8 @@ struct Destiny: Hashable {
     let triple: Triple
     let lifeNumber: Int
     let natalChart: [PalaceRow]
+    private let natalByPalace: [PalaceRow]
+    private let cachedLuck10: [LuckPeriod]
 
     init(birth: BirthDate, anchor: YearAnchor = .birthDerived) {
         self.birth = birth
@@ -282,7 +284,29 @@ struct Destiny: Hashable {
         let t = birth.triple
         triple = t
         lifeNumber = t.lifeNumber
-        natalChart = ChartEngine.natalStyleChart(for: t)
+        let chart = ChartEngine.natalStyleChart(for: t)
+        natalChart = chart
+
+        var byPalace = Array(repeating: chart[0], count: 12)
+        for r in chart {
+            byPalace[Num.r12(r.palace) - 1] = r
+        }
+        natalByPalace = byPalace
+
+        let firstEnd = birth.year + (8 - Num.mod(t.lifeNumber, 9))
+        func rowIdx(_ y: Int) -> Int {
+            switch anchor {
+            case .fixed2017: return Num.mod(y - 2017, 12)
+            case .birthDerived: return Num.mod(y - birth.year + 1, 12)
+            }
+        }
+        var periods = [LuckPeriod(startYear: birth.year, endYear: firstEnd, row: chart[rowIdx(birth.year)])]
+        var start = firstEnd + 1
+        while periods.count < 10 {
+            periods.append(LuckPeriod(startYear: start, endYear: start + 8, row: chart[rowIdx(start)]))
+            start += 9
+        }
+        cachedLuck10 = periods
     }
 
     func rowIndex(forYear y: Int) -> Int {
@@ -301,8 +325,10 @@ struct Destiny: Hashable {
 
     /// 大運：第一段由出生年起，之後每段九年。
     func luckPeriods(count: Int) -> [LuckPeriod] {
-        var out = [LuckPeriod(startYear: birth.year, endYear: firstLuckEnd, row: year(birth.year))]
-        var start = firstLuckEnd + 1
+        if count == 10 { return cachedLuck10 }
+        if count < 10 { return Array(cachedLuck10.prefix(count)) }
+        var out = cachedLuck10
+        var start = (out.last?.endYear ?? firstLuckEnd) + 1
         while out.count < count {
             out.append(LuckPeriod(startYear: start, endYear: start + 8, row: year(start)))
             start += 9
@@ -371,8 +397,8 @@ struct Destiny: Hashable {
         for u in name.lowercased().unicodeScalars {
             guard u.value >= 97, u.value <= 122 else { continue }
             let palace = Num.r12(lifeNumber + Int(u.value) - 96)
-            if let r = natalChart.first(where: { $0.palace == palace }),
-               let upper = UnicodeScalar(u.value - 32) {
+            let r = natalByPalace[palace - 1]
+            if let upper = UnicodeScalar(u.value - 32) {
                 out.append(NameLetterRow(id: idx, letter: String(upper), row: r))
                 idx += 1
             }

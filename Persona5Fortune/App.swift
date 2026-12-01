@@ -40,35 +40,31 @@ enum AppTab: Int, CaseIterable {
 struct RootView: View {
     @EnvironmentObject private var store: Store
     @State private var tab: AppTab = .today
-    /// 只有打開過的分頁才建立，啟動時只需畫出「今天」
-    @State private var loaded: Set<AppTab> = [.today]
+    @State private var luckMode = 0
+    @State private var luckYear = Today.components.year
+    @State private var luckAnnualStart = Today.components.year
 
     var body: some View {
         ZStack {
             ZBackground()
             if store.owner == nil {
                 SetupView()
-                    .transition(.opacity)
             } else {
                 VStack(spacing: 0) {
-                    // 打開過的分頁常駐，切換時只淡入淡出，保留各自的捲動位置
-                    ZStack {
-                        TodayTab().tabLayer(tab == .today)
-                        if loaded.contains(.luck) { LuckTab().tabLayer(tab == .luck) }
-                        if loaded.contains(.chart) { ChartTab().tabLayer(tab == .chart) }
-                        if loaded.contains(.match) { MatchTab().tabLayer(tab == .match) }
-                        if loaded.contains(.me) { MeTab().tabLayer(tab == .me) }
+                    Group {
+                        switch tab {
+                        case .today: TodayTab()
+                        case .luck: LuckTab(mode: $luckMode, year: $luckYear, annualStart: $luckAnnualStart)
+                        case .chart: ChartTab()
+                        case .match: MatchTab()
+                        case .me: MeTab()
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    TabBar(tab: Binding(get: { tab }, set: { t in
-                        loaded.insert(t)
-                        tab = t
-                    }))
+                    TabBar(tab: $tab)
                 }
-                .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: store.owner == nil)
         .id(store.lang)
         .environment(\.locale, store.lang.locale)
     }
@@ -84,7 +80,7 @@ struct TabBar: View {
                 Button {
                     guard tab != t else { return }
                     Z.haptic(.light)
-                    withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) { tab = t }
+                    tab = t
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon)
@@ -111,6 +107,7 @@ struct TabBar: View {
                 .accessibilityLabel(t.title)
             }
         }
+        .animation(.spring(response: 0.2, dampingFraction: 0.88), value: tab)
         .padding(.horizontal, 8)
         .padding(.top, 8)
         .padding(.bottom, 4)
@@ -119,17 +116,6 @@ struct TabBar: View {
                 .overlay(HazardStripes().frame(height: 4), alignment: .top)
                 .ignoresSafeArea(edges: .bottom)
         )
-    }
-}
-
-extension View {
-    /// 分頁圖層：非目前分頁直接隱藏且不接收點擊（不做整頁縮放以避免掉幀）
-    func tabLayer(_ active: Bool) -> some View {
-        self
-            .opacity(active ? 1 : 0)
-            .allowsHitTesting(active)
-            .accessibilityHidden(!active)
-            .zIndex(active ? 1 : 0)
     }
 }
 
