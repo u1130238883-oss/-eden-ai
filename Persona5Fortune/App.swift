@@ -54,7 +54,7 @@ struct RootView: View {
                     .transition(.opacity)
             } else {
                 VStack(spacing: 0) {
-                    // 打開過的分頁常駐，切換時保留各自的捲動位置與原本順滑的微縮淡入感
+                    // 打開過的分頁常駐保留捲動位置，但不對整頁 ScrollView 做縮放或透明疊層動畫（避免離屏重繪掉幀）
                     ZStack {
                         TodayTab().tabLayer(tab == .today)
                         if loaded.contains(.luck) {
@@ -65,6 +65,7 @@ struct RootView: View {
                         if loaded.contains(.match) { MatchTab().tabLayer(tab == .match) }
                         if loaded.contains(.me) { MeTab().tabLayer(tab == .me) }
                     }
+                    .transaction { $0.animation = nil }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     TabBar(tab: Binding(get: { tab }, set: { t in
                         loaded.insert(t)
@@ -74,7 +75,7 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: store.owner == nil)
+        .animation(.easeInOut(duration: 0.25), value: store.owner == nil)
         .id(store.lang)
         .environment(\.locale, store.lang.locale)
     }
@@ -129,13 +130,13 @@ struct TabBar: View {
 }
 
 extension View {
-    /// 分頁圖層：非目前分頁隱藏且不接收點擊
+    /// 分頁圖層：瞬間切換、零離屏縮放與透明疊層開銷
     func tabLayer(_ active: Bool) -> some View {
         self
             .opacity(active ? 1 : 0)
-            .scaleEffect(active ? 1 : 0.98)
             .allowsHitTesting(active)
             .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
     }
 }
 

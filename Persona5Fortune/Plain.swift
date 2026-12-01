@@ -68,7 +68,7 @@ extension PalaceRow {
 }
 
 /// 判讀標記：好5因3 / 正2因7 / 壞9因4
-struct ReadingTag: View {
+struct ReadingTag: View, Equatable {
     let reading: Reading
     var big = false
 
@@ -86,15 +86,15 @@ struct ReadingTag: View {
 }
 
 /// 「果 5 桃花 ← 因 3 交流」
-struct CauseLine: View {
+struct CauseLine: View, Equatable {
     let reading: Reading
     var dark = false
 
     var body: some View {
         HStack(spacing: 4) {
             part(Words.effect, reading.result)
-            Image(systemName: "arrow.left")
-                .font(.system(size: 10, weight: .black))
+            Text("←")
+                .font(.system(size: 11, weight: .black, design: .rounded))
                 .foregroundColor(dark ? .black : Z.dim)
             part(Words.cause, reading.cause)
         }
@@ -111,13 +111,12 @@ struct CauseLine: View {
                 .font(Z.title(13))
                 .foregroundColor(dark ? .black : Z.text)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
     }
 }
 
 /// 主題圖示方塊
-struct TopicBadge: View {
+struct TopicBadge: View, Equatable {
     let palace: Int
     var size: CGFloat = 44
 
@@ -128,6 +127,58 @@ struct TopicBadge: View {
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.28).fill(Z.lime))
             .overlay(RoundedRectangle(cornerRadius: size * 0.28).stroke(Color.black, lineWidth: 2.5))
+    }
+}
+
+private struct SimpleRowContent: View, Equatable {
+    let label: String
+    let reading: Reading
+    let palace: Int?
+    let highlight: Bool
+    let isZh: Bool
+
+    var body: some View {
+        Group {
+            if isZh {
+                HStack(spacing: 10) {
+                    labelText
+                    CauseLine(reading: reading, dark: highlight)
+                    Spacer(minLength: 4)
+                    ReadingTag(reading: reading)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        labelText
+                        Spacer(minLength: 4)
+                        ReadingTag(reading: reading)
+                    }
+                    CauseLine(reading: reading, dark: highlight)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(RoundedRectangle(cornerRadius: 14).fill(highlight ? Z.lime : Z.panel2))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black, lineWidth: 2))
+    }
+
+    private var labelText: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(Z.title(15))
+                .foregroundColor(highlight ? .black : Z.lime)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if let palace {
+                Text("\(Words.palace(palace)) \(Palace.name(palace))")
+                    .font(Z.title(11))
+                    .foregroundColor(highlight ? .black.opacity(0.7) : Z.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(width: isZh ? 64 : nil, alignment: .leading)
     }
 }
 
@@ -144,49 +195,41 @@ struct SimpleRow: View {
             Z.haptic(.light)
             onTap()
         } label: {
-            Group {
-                if Lang.current == .zh {
-                    HStack(spacing: 10) {
-                        labelText
-                        CauseLine(reading: row.reading, dark: highlight)
-                        Spacer(minLength: 4)
-                        ReadingTag(reading: row.reading)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            labelText
-                            Spacer(minLength: 4)
-                            ReadingTag(reading: row.reading)
-                        }
-                        CauseLine(reading: row.reading, dark: highlight)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .background(RoundedRectangle(cornerRadius: 14).fill(highlight ? Z.lime : Z.panel2))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black, lineWidth: 2))
+            SimpleRowContent(label: label, reading: row.reading, palace: palace, highlight: highlight, isZh: Lang.current == .zh)
+                .equatable()
         }
         .buttonStyle(.plain)
     }
+}
 
-    private var labelText: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label)
-                .font(Z.title(15))
-                .foregroundColor(highlight ? .black : Z.lime)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let palace {
-                Text("\(Words.palace(palace)) \(Palace.name(palace))")
-                    .font(Z.title(11))
-                    .foregroundColor(highlight ? .black.opacity(0.7) : Z.text)
+private struct NameMatchRowContent: View, Equatable {
+    let letter: String
+    let palace: Int
+    let reading: Reading
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text(letter)
+                    .font(Z.title(16))
+                    .foregroundColor(.black)
+                    .frame(width: 30, height: 26)
+                    .background(Slant(skew: 5).fill(Z.lime))
+                    .overlay(Slant(skew: 5).stroke(Color.black, lineWidth: 2))
+                Text("\(palace) \(Palace.name(palace))")
+                    .font(Z.title(17))
+                    .foregroundColor(Z.lime)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 4)
+                ReadingTag(reading: reading)
             }
+            CauseLine(reading: reading)
         }
-        .frame(width: Lang.current == .zh ? 64 : nil, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Z.panel2))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 2.5))
     }
 }
 
@@ -201,29 +244,8 @@ struct NameMatchRow: View {
             Z.haptic(.light)
             onTap()
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Text(letter)
-                        .font(Z.title(16))
-                        .foregroundColor(.black)
-                        .frame(width: 30, height: 26)
-                        .background(Slant(skew: 5).fill(Z.lime))
-                        .overlay(Slant(skew: 5).stroke(Color.black, lineWidth: 2))
-                    Text("\(row.palace) \(Palace.name(row.palace))")
-                        .font(Z.title(17))
-                        .foregroundColor(Z.lime)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Spacer(minLength: 4)
-                    ReadingTag(reading: row.reading)
-                }
-                CauseLine(reading: row.reading)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Z.panel2))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 2.5))
+            NameMatchRowContent(letter: letter, palace: row.palace, reading: row.reading)
+                .equatable()
         }
         .buttonStyle(.plain)
     }

@@ -419,7 +419,14 @@ struct Destiny: Hashable {
         return rows.enumerated().map { MonthRow(month: $0.offset + 1, row: $0.element) }
     }
 
-    func month(_ m: Int, year y: Int) -> MonthRow { monthChart(year: y)[Num.r12(m) - 1] }
+    func month(_ m: Int, year y: Int) -> MonthRow {
+        let p = luckPeriod(containing: y)
+        let yr = year(y)
+        let idx = Num.r12(m) - 1
+        let t = (p.row.triple + yr.triple).advanced(by: idx)
+        let row = PalaceRow(index: idx, palace: Num.r12(yr.palace - 1 - idx), triple: t, reading: ChartEngine.read(t))
+        return MonthRow(month: idx + 1, row: row)
+    }
 
     /// 日運
     func dayFortune(month m: Int, day d: Int) -> DayFortune {

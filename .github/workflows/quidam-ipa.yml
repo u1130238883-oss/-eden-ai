@@ -63,9 +63,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: quidam-ipa-2026-11-30d
-          name: Quidam IPA（2026-11-30d，生日合盤介面還原、恢復原本切換按鈕手感）
+          tag_name: quidam-ipa-2026-12-01
+          name: Quidam IPA（2026-12-01 v1.1 build 5，深度 120Hz 紋理與分頁流暢度優化）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: dist/Quidam.ipa
-          body: 未簽名 IPA（Quidam v1.1 build 4 / com.phantomthieves.fortune）：生日合盤結果還原斜切雙色橫幅（我的靈數 / 對方靈數）＋ // 12 PALACES 警示條紋分隔＋十二宮列，並恢復原本順滑彈性的分頁／分段／按鈕切換手感，同時保留平鋪紋理與快取優化。
+          body: 未簽名 IPA（Quidam v1.1 build 5 / com.phantomthieves.fortune）：點陣/掃描線/警示條紋預拼大塊紋理（GPU quad 數減少約 500 倍）、合併 TVScreen 單一遮罩、清單列全面 Equatable 跳過無效重繪、保留底欄與分段按鈕原本彈性手感同時取消整頁 ScrollView 離屏縮放與透明疊層動畫、異步預熱震動馬達。
