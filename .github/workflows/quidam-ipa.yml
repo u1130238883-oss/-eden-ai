@@ -41,7 +41,7 @@ jobs:
           rm -rf Payload && mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Persona5Fortune.app Payload/
           mkdir -p dist
-          rm -f dist/Quidam.ipa dist/Persona5Fortune.ipa
+          rm -f dist/Quidam.ipa
           zip -qry dist/Quidam.ipa Payload
           ls -la dist
 
@@ -51,10 +51,11 @@ jobs:
           path: dist/Quidam.ipa
 
       - name: Commit IPA back to branch
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/Quidam.ipa
+          git add -A dist
           git commit -m "Build Quidam unsigned IPA [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
@@ -62,9 +63,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: quidam-ipa-2026-11-30
-          name: Quidam IPA（2026-11-30，9太陽圖標、名字合盤、流年引動本命、3宮加接觸、11宮加社會）
+          tag_name: quidam-ipa-2026-11-30b
+          name: Quidam IPA（2026-11-30b，啟動頁新圖標、名字合盤還原、命盤十二宮修正、流暢度優化）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: dist/Quidam.ipa
-          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune），無大運「被影響」，第 3 宮「出門」後加「接觸」，第 11 宮加「社會」，2 宮刪口腔、3 宮刪甲狀腺。
+          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune）：12宮含義四語100%對齊最新版（3宮出門後加接觸、11宮加社會）、啟動頁換成 Quidam 9太陽圖標、命盤本命十二宮移除下行統計與首行高亮、名字合盤完整還原橫幅與字母徽章排版、全面渲染與快取優化提升順滑手感。

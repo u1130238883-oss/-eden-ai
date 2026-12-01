@@ -166,9 +166,9 @@ struct SimpleRow: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .background(RoundedRectangle(cornerRadius: 14).fill(highlight ? Z.lime : Z.panel2))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(highlight ? Color.black : Color.black, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black, lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     private var labelText: some View {
@@ -187,6 +187,45 @@ struct SimpleRow: View {
             }
         }
         .frame(width: Lang.current == .zh ? 64 : nil, alignment: .leading)
+    }
+}
+
+/// 名字合盤的一列：斜切字母徽章 + 宮位名 + 判讀標籤；下一行「果 ← 因」
+struct NameMatchRow: View {
+    let letter: String
+    let row: PalaceRow
+    let onTap: () -> Void
+
+    var body: some View {
+        Button {
+            Z.haptic(.light)
+            onTap()
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Text(letter)
+                        .font(Z.title(16))
+                        .foregroundColor(.black)
+                        .frame(width: 30, height: 26)
+                        .background(Slant(skew: 5).fill(Z.lime))
+                        .overlay(Slant(skew: 5).stroke(Color.black, lineWidth: 2))
+                    Text("\(row.palace) \(Palace.name(row.palace))")
+                        .font(Z.title(17))
+                        .foregroundColor(Z.lime)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 4)
+                    ReadingTag(reading: row.reading)
+                }
+                CauseLine(reading: row.reading)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Z.panel2))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 2.5))
+        }
+        .buttonStyle(RowPressStyle())
     }
 }
 
@@ -280,19 +319,23 @@ struct DetailSheet: View {
         ZStack {
             ZBackground()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Text(detail.title)
                             .font(Z.title(24))
                             .foregroundColor(Z.text)
                         Spacer()
-                        Button { dismiss() } label: {
+                        Button {
+                            Z.haptic(.light)
+                            dismiss()
+                        } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 16, weight: .black))
                                 .foregroundColor(.black)
                                 .frame(width: 38, height: 38)
                                 .background(Circle().fill(Z.lime))
                         }
+                        .buttonStyle(RowPressStyle())
                         .accessibilityLabel(L("關閉", "Close", "Cerrar", "Chiudi"))
                     }
 
@@ -317,7 +360,7 @@ struct DetailSheet: View {
                     topicCard(Words.palace(r.palace), r.palace, color: Z.pink)
 
                     ForEach(detail.sections.filter { !$0.items.isEmpty }) { sec in
-                        VStack(alignment: .leading, spacing: 10) {
+                        LazyVStack(alignment: .leading, spacing: 10) {
                             Text(sec.title)
                                 .font(Z.title(13))
                                 .foregroundColor(.black)
@@ -363,6 +406,21 @@ struct DetailSheet: View {
 // MARK: - 共用詞彙
 
 enum Words {
+    private static let fullMonthsCache: [[String]] = buildMonths(short: false)
+    private static let shortMonthsCache: [[String]] = buildMonths(short: true)
+
+    private static func buildMonths(short: Bool) -> [[String]] {
+        Lang.allCases.map { lang in
+            if lang == .zh { return (1...12).map { "\($0) 月" } }
+            let f = DateFormatter()
+            f.locale = lang.locale
+            let names = (short ? f.shortStandaloneMonthSymbols : f.standaloneMonthSymbols) ?? []
+            return (1...12).map { m in
+                m <= names.count ? names[m - 1].capitalized(with: lang.locale) : "\(m)"
+            }
+        }
+    }
+
     static var effect: String { L("果", "Effect", "Efecto", "Effetto") }
     static var cause: String { L("因", "Cause", "Causa", "Causa") }
     static var lifePalace: String { L("命宮", "Life Palace", "Palacio de Vida", "Palazzo della Vita") }
@@ -380,16 +438,14 @@ enum Words {
 
     static func year(_ y: Int) -> String { L("\(String(y)) 年", String(y), String(y), String(y)) }
 
-    static func month(_ m: Int) -> String { monthName(m, short: false) }
-    static func monthShort(_ m: Int) -> String { monthName(m, short: true) }
+    static func month(_ m: Int) -> String {
+        guard m >= 1, m <= 12 else { return "\(m)" }
+        return fullMonthsCache[Lang.current.index][m - 1]
+    }
 
-    private static func monthName(_ m: Int, short: Bool) -> String {
-        if Lang.current == .zh { return "\(m) 月" }
-        let f = DateFormatter()
-        f.locale = Lang.current.locale
-        let names = (short ? f.shortStandaloneMonthSymbols : f.standaloneMonthSymbols) ?? []
-        guard m >= 1, m <= names.count else { return "\(m)" }
-        return names[m - 1].capitalized(with: Lang.current.locale)
+    static func monthShort(_ m: Int) -> String {
+        guard m >= 1, m <= 12 else { return "\(m)" }
+        return shortMonthsCache[Lang.current.index][m - 1]
     }
 
     static func yearMonth(_ y: Int, _ m: Int) -> String {

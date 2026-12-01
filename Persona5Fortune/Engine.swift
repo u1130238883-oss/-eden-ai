@@ -363,13 +363,26 @@ struct Destiny: Hashable {
         natalChart.filter { $0.palace != p && ($0.reading.result == p || $0.reading.cause == p) }
     }
 
+    /// 名字合盤（帶字母）：名字裡每一個英文字母（a=1…z=26）加上自己靈數、十二進制，對到本命盤那一宮
+    func nameLetterRows(_ name: String) -> [NameLetterRow] {
+        var out: [NameLetterRow] = []
+        out.reserveCapacity(name.count)
+        var idx = 0
+        for u in name.lowercased().unicodeScalars {
+            guard u.value >= 97, u.value <= 122 else { continue }
+            let palace = Num.r12(lifeNumber + Int(u.value) - 96)
+            if let r = natalChart.first(where: { $0.palace == palace }),
+               let upper = UnicodeScalar(u.value - 32) {
+                out.append(NameLetterRow(id: idx, letter: String(upper), row: r))
+                idx += 1
+            }
+        }
+        return out
+    }
+
     /// 名字合盤：名字裡每一個英文字母（a=1…z=26）加上自己靈數、十二進制，對到本命盤那一宮
     func nameRows(_ name: String) -> [PalaceRow] {
-        name.lowercased().unicodeScalars.compactMap { u in
-            guard u.value >= 97, u.value <= 122 else { return nil }
-            let palace = Num.r12(lifeNumber + Int(u.value) - 96)
-            return natalChart.first { $0.palace == palace }
-        }
+        nameLetterRows(name).map(\.row)
     }
 
     /// 月運：大運三柱 + 流年三柱，由流年宮位前一宮起排。
@@ -398,6 +411,12 @@ struct Destiny: Hashable {
 }
 
 // MARK: - 合盤
+
+struct NameLetterRow: Identifiable, Hashable {
+    let id: Int
+    let letter: String
+    let row: PalaceRow
+}
 
 struct Synastry {
     let a: Destiny
@@ -475,6 +494,10 @@ func L(_ zh: String, _ en: String, _ es: String, _ it: String) -> String {
 // MARK: - 宮位與九型
 
 enum Palace {
+    private static let cachedTexts: [[String]] = Lang.allCases.map { lang in
+        PalaceData.keywords[lang.index].map { $0.joined(separator: lang.separator) }
+    }
+
     static func name(_ p: Int) -> String { PalaceData.shortNames[Lang.current.index][Num.r12(p) - 1] }
     static func keywords(_ p: Int) -> [String] { PalaceData.keywords[Lang.current.index][Num.r12(p) - 1] }
 
@@ -484,7 +507,7 @@ enum Palace {
         return keywords(p).filter { $0 != n }.prefix(4).joined(separator: Lang.current.separator)
     }
 
-    static func text(_ p: Int) -> String { keywords(p).joined(separator: Lang.current.separator) }
+    static func text(_ p: Int) -> String { cachedTexts[Lang.current.index][Num.r12(p) - 1] }
 }
 
 enum Enneagram {

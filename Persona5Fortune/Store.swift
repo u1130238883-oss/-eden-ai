@@ -9,15 +9,28 @@ struct Person: Identifiable, Codable, Hashable {
 
 /// 所有資料只存在本機（UserDefaults），不會上傳。
 final class Store: ObservableObject {
-    @Published var owner: Person? { didSet { save() } }
+    @Published var owner: Person? {
+        didSet {
+            rebuildDestiny()
+            save()
+        }
+    }
     @Published var others: [Person] = [] { didSet { save() } }
-    @Published var anchor: YearAnchor = .birthDerived { didSet { save() } }
+    @Published var anchor: YearAnchor = .birthDerived {
+        didSet {
+            rebuildDestiny()
+            save()
+        }
+    }
     @Published var lang: Lang = .zh {
         didSet {
             Lang.current = lang
             save()
         }
     }
+
+    /// 快取目前命盤引擎，避免每次畫面重繪重複計算十二宮
+    private(set) var destiny: Destiny?
 
     private let defaults = UserDefaults.standard
 
@@ -34,11 +47,15 @@ final class Store: ObservableObject {
         let l = defaults.string(forKey: "lang").flatMap(Lang.init(rawValue:)) ?? Lang.systemDefault
         Lang.current = l
         lang = l
+        rebuildDestiny()
     }
 
-    var destiny: Destiny? {
-        guard let owner else { return nil }
-        return Destiny(birth: owner.birth, anchor: anchor)
+    private func rebuildDestiny() {
+        guard let owner else {
+            destiny = nil
+            return
+        }
+        destiny = Destiny(birth: owner.birth, anchor: anchor)
     }
 
     var displayName: String {
@@ -71,8 +88,10 @@ final class Store: ObservableObject {
 }
 
 enum Today {
+    static let gregorian = Calendar(identifier: .gregorian)
+
     static var components: (year: Int, month: Int, day: Int) {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        let c = gregorian.dateComponents([.year, .month, .day], from: Date())
         return (c.year ?? 2026, c.month ?? 1, c.day ?? 1)
     }
 }

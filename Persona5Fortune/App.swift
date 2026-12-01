@@ -68,7 +68,7 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: store.owner == nil)
+        .animation(.easeOut(duration: 0.2), value: store.owner == nil)
         .id(store.lang)
         .environment(\.locale, store.lang.locale)
     }
@@ -84,7 +84,7 @@ struct TabBar: View {
                 Button {
                     guard tab != t else { return }
                     Z.haptic(.light)
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { tab = t }
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) { tab = t }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon)
@@ -123,13 +123,13 @@ struct TabBar: View {
 }
 
 extension View {
-    /// 分頁圖層：非目前分頁隱藏且不接收點擊
+    /// 分頁圖層：非目前分頁直接隱藏且不接收點擊（不做整頁縮放以避免掉幀）
     func tabLayer(_ active: Bool) -> some View {
         self
             .opacity(active ? 1 : 0)
-            .scaleEffect(active ? 1 : 0.98)
             .allowsHitTesting(active)
             .accessibilityHidden(!active)
+            .zIndex(active ? 1 : 0)
     }
 }
 
@@ -194,6 +194,7 @@ struct SetupView: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func cleaned(_ s: String) -> String {
@@ -216,20 +217,17 @@ struct BirthPicker: View {
 }
 
 enum BirthRange {
-    static var range: ClosedRange<Date> {
-        let cal = Calendar(identifier: .gregorian)
-        let start = cal.date(from: DateComponents(year: 1900, month: 1, day: 1)) ?? Date.distantPast
-        return start...Date()
-    }
+    private static let startDate = Today.gregorian.date(from: DateComponents(year: 1900, month: 1, day: 1)) ?? Date.distantPast
+    static var range: ClosedRange<Date> { startDate...Date() }
 }
 
 extension BirthDate {
     init(from date: Date) {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        let c = Today.gregorian.dateComponents([.year, .month, .day], from: date)
         self.init(year: c.year ?? 2000, month: c.month ?? 1, day: c.day ?? 1)
     }
 
     var date: Date {
-        Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day)) ?? Date()
+        Today.gregorian.date(from: DateComponents(year: year, month: month, day: day)) ?? Date()
     }
 }

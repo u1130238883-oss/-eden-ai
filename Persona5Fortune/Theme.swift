@@ -14,12 +14,33 @@ enum Z {
     static let text = Color.white
     static let dim = Color.white.opacity(0.6)
 
+    private static let lightHaptic: UIImpactFeedbackGenerator = {
+        let g = UIImpactFeedbackGenerator(style: .light)
+        g.prepare()
+        return g
+    }()
+
+    private static let mediumHaptic: UIImpactFeedbackGenerator = {
+        let g = UIImpactFeedbackGenerator(style: .medium)
+        g.prepare()
+        return g
+    }()
+
+    private static let notifHaptic: UINotificationFeedbackGenerator = {
+        let g = UINotificationFeedbackGenerator()
+        g.prepare()
+        return g
+    }()
+
     static func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
-        UIImpactFeedbackGenerator(style: style).impactOccurred()
+        let g = (style == .light) ? lightHaptic : mediumHaptic
+        g.impactOccurred()
+        g.prepare()
     }
 
     static func success() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        notifHaptic.notificationOccurred(.success)
+        notifHaptic.prepare()
     }
 
     static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .black, design: .rounded) }
@@ -29,7 +50,7 @@ enum Z {
 
 // MARK: - Shapes
 
-/// 黃黑警示條紋
+/// 黃黑警示條紋（單一 Path 批次繪製 + GPU 快取）
 struct HazardStripes: View {
     var color: Color = Z.lime
     var stripe: CGFloat = 10
@@ -37,18 +58,19 @@ struct HazardStripes: View {
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+            var p = Path()
             var x: CGFloat = -size.height
             while x < size.width + size.height {
-                var p = Path()
                 p.move(to: CGPoint(x: x, y: size.height))
                 p.addLine(to: CGPoint(x: x + size.height, y: 0))
                 p.addLine(to: CGPoint(x: x + size.height + stripe, y: 0))
                 p.addLine(to: CGPoint(x: x + stripe, y: size.height))
                 p.closeSubpath()
-                ctx.fill(p, with: .color(color))
                 x += stripe * 2
             }
+            ctx.fill(p, with: .color(color))
         }
+        .drawingGroup(opaque: true)
     }
 }
 
@@ -71,32 +93,33 @@ struct CutCorner: Shape {
 
 // MARK: - 背景
 
+/// 點陣深色背景（所有點位合併為單一 Path 並快取為 Metal 紋理，避免捲動或彈窗重繪卡頓）
 struct ZBackground: View {
     var body: some View {
-        ZStack {
-            Z.bg
-            Canvas { ctx, size in
-                // 點陣
-                let step: CGFloat = 18
-                var y: CGFloat = 0
-                while y < size.height {
-                    var x: CGFloat = 0
-                    while x < size.width {
-                        ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.6, height: 1.6)),
-                                 with: .color(.white.opacity(0.07)))
-                        x += step
-                    }
-                    y += step
+        Canvas { ctx, size in
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Z.bg))
+            // 點陣（單一 Path 一次送出 GPU）
+            var dots = Path()
+            let step: CGFloat = 18
+            var y: CGFloat = 0
+            while y < size.height {
+                var x: CGFloat = 0
+                while x < size.width {
+                    dots.addEllipse(in: CGRect(x: x, y: y, width: 1.6, height: 1.6))
+                    x += step
                 }
-                // 斜向色塊
-                var p = Path()
-                p.move(to: CGPoint(x: size.width * 0.55, y: 0))
-                p.addLine(to: CGPoint(x: size.width, y: 0))
-                p.addLine(to: CGPoint(x: size.width, y: size.height * 0.22))
-                p.closeSubpath()
-                ctx.fill(p, with: .color(Z.lime.opacity(0.06)))
+                y += step
             }
+            ctx.fill(dots, with: .color(.white.opacity(0.07)))
+            // 斜向色塊
+            var p = Path()
+            p.move(to: CGPoint(x: size.width * 0.55, y: 0))
+            p.addLine(to: CGPoint(x: size.width, y: 0))
+            p.addLine(to: CGPoint(x: size.width, y: size.height * 0.22))
+            p.closeSubpath()
+            ctx.fill(p, with: .color(Z.lime.opacity(0.06)))
         }
+        .drawingGroup(opaque: true)
         .ignoresSafeArea()
     }
 }
@@ -135,6 +158,25 @@ struct ZCard<Content: View>: View {
     }
 }
 
+/// 掃描線層（單一 Path 批次繪製）
+struct ScanlinesView: View {
+    var color: Color = .white.opacity(0.05)
+    var step: CGFloat = 4
+
+    var body: some View {
+        Canvas { ctx, size in
+            var p = Path()
+            var y: CGFloat = 0
+            while y < size.height {
+                p.addRect(CGRect(x: 0, y: y, width: size.width, height: 1))
+                y += step
+            }
+            ctx.fill(p, with: .color(color))
+        }
+        .drawingGroup()
+    }
+}
+
 /// 電視螢幕框（掃描線）
 struct TVScreen<Content: View>: View {
     var glow: Color = Z.lime
@@ -147,15 +189,8 @@ struct TVScreen<Content: View>: View {
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 26).fill(Color(red: 0.07, green: 0.09, blue: 0.08))
-                    Canvas { ctx, size in
-                        var y: CGFloat = 0
-                        while y < size.height {
-                            ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
-                                     with: .color(.white.opacity(0.05)))
-                            y += 4
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 26))
+                    ScanlinesView()
+                        .clipShape(RoundedRectangle(cornerRadius: 26))
                     RadialGradient(colors: [glow.opacity(0.22), .clear], center: .center, startRadius: 10, endRadius: 220)
                         .clipShape(RoundedRectangle(cornerRadius: 26))
                 }
@@ -186,8 +221,18 @@ struct ZButtonStyle: ButtonStyle {
                     CutCorner().stroke(Color.black, lineWidth: 3)
                 }
             )
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
+/// 清單列與卡片的輕盈按壓回饋（敏捷不黏滯）
+struct RowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }
 
@@ -242,6 +287,7 @@ struct YearSwitcher: View {
                 .background(Circle().fill(Z.lime))
                 .overlay(Circle().stroke(Color.black, lineWidth: 3))
         }
+        .buttonStyle(RowPressStyle())
     }
 }
 
@@ -255,8 +301,9 @@ struct ZSegments<T: Hashable>: View {
             ForEach(items.indices, id: \.self) { i in
                 let item = items[i]
                 Button {
+                    guard selection != item.0 else { return }
                     Z.haptic(.light)
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = item.0 }
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.85)) { selection = item.0 }
                 } label: {
                     Text(item.1)
                         .font(Z.title(16))
@@ -265,6 +312,7 @@ struct ZSegments<T: Hashable>: View {
                         .padding(.vertical, 10)
                         .background(Capsule().fill(selection == item.0 ? Z.lime : Z.panel2))
                 }
+                .buttonStyle(.plain)
             }
         }
         .padding(5)
@@ -297,15 +345,8 @@ struct SynastryBar: View {
             Capsule().stroke(Z.panel2, lineWidth: 6)
             ZStack {
                 Capsule().fill(Z.lime.opacity(0.16))
-                Canvas { ctx, size in
-                    var y: CGFloat = 0
-                    while y < size.height {
-                        ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
-                                 with: .color(Color.black.opacity(0.28)))
-                        y += 3
-                    }
-                }
-                .clipShape(Capsule())
+                ScanlinesView(color: Color.black.opacity(0.28), step: 3)
+                    .clipShape(Capsule())
                 Capsule().stroke(Z.lime, lineWidth: 3)
                 Text(names)
                     .font(Z.title(24))
@@ -317,5 +358,96 @@ struct SynastryBar: View {
             .padding(12)
         }
         .frame(height: 100)
+    }
+}
+
+/// 名字合盤橫幅：左「我的靈數」、中「// SYNASTRY + 大寫名字 + 條紋」、右「字母數」
+struct NameSynastryBar: View {
+    let lifeNumber: Int
+    let name: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            // 左：我的靈數斜切方塊
+            ZStack {
+                Slant(skew: 10)
+                    .fill(Z.orange)
+                    .offset(x: 4, y: 4)
+                Slant(skew: 10)
+                    .fill(Z.lime)
+                Slant(skew: 10)
+                    .stroke(Color.black, lineWidth: 2.5)
+                VStack(spacing: 1) {
+                    Text(L("我的靈數", "MY NUM", "MI NÚM", "MIO NUM"))
+                        .font(Z.title(11))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("\(lifeNumber)")
+                        .font(Z.title(38))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 10)
+            }
+            .frame(width: 86, height: 84)
+
+            // 中：// SYNASTRY + 名字 + 警示條
+            VStack(spacing: 6) {
+                Text("// SYNASTRY")
+                    .font(Z.mono(11))
+                    .foregroundColor(Z.lime)
+                Text(name.uppercased())
+                    .font(Z.title(24))
+                    .foregroundColor(Z.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                HazardStripes(color: Z.lime, stripe: 7)
+                    .frame(width: 68, height: 6)
+                    .clipShape(Capsule())
+            }
+            .frame(maxWidth: .infinity)
+
+            // 右：字母數量斜切方塊
+            ZStack {
+                Slant(skew: 10)
+                    .fill(Z.lime)
+                    .offset(x: 4, y: 4)
+                Slant(skew: 10)
+                    .fill(Z.orange)
+                Slant(skew: 10)
+                    .stroke(Color.black, lineWidth: 2.5)
+                VStack(spacing: 0) {
+                    Text(L("字母", "COUNT", "LETRAS", "LETTERE"))
+                        .font(Z.title(11))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("\(count)")
+                        .font(Z.title(34))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                    Text(L("個字母", "LETTERS", "TOTAL", "TOTALE"))
+                        .font(Z.title(10))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 10)
+            }
+            .frame(width: 86, height: 84)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 14)
+        .background(
+            ZStack {
+                CutCorner(cut: 16).fill(Z.lime).offset(x: 4, y: 4)
+                CutCorner(cut: 16).fill(Color(red: 0.06, green: 0.08, blue: 0.07))
+                ScanlinesView(color: .white.opacity(0.06), step: 4)
+                    .clipShape(CutCorner(cut: 16))
+                CutCorner(cut: 16).stroke(Z.lime, lineWidth: 2)
+            }
+        )
     }
 }

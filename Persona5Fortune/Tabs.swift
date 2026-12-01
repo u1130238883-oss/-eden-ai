@@ -9,7 +9,7 @@ struct TodayTab: View {
     @State private var showCalendar = false
 
     private var t: (year: Int, month: Int, day: Int) {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        let c = Today.gregorian.dateComponents([.year, .month, .day], from: date)
         return (c.year ?? 2026, c.month ?? 1, c.day ?? 1)
     }
 
@@ -24,7 +24,7 @@ struct TodayTab: View {
                 let yr = d.year(t.year)
                 let luck = d.luckPeriod(containing: t.year)
 
-                VStack(alignment: .leading, spacing: 20) {
+                LazyVStack(alignment: .leading, spacing: 20) {
                     HStack(alignment: .top) {
                         ZHeader(title: "\(greeting)\(L("，", ", ", ", ", ", "))\(store.displayName)",
                                 subtitle: isToday ? "TODAY · \(t.month)/\(t.day)" : "DATE · \(String(t.year))/\(t.month)/\(t.day)")
@@ -68,13 +68,11 @@ struct TodayTab: View {
                     summaryCard(Words.monthly, Words.yearMonth(t.year, t.month), mo, Z.lime) {
                         detail = RowDetail(title: "\(Words.yearMonth(t.year, t.month)) · \(Words.monthly)", row: mo)
                     }
-                    let ySec = Triggers.year(d, t.year)
                     summaryCard(Words.annual, Words.year(t.year), yr, Z.orange) {
-                        detail = RowDetail(title: "\(Words.year(t.year)) · \(Words.annual)", row: yr, sections: ySec)
+                        detail = RowDetail(title: "\(Words.year(t.year)) · \(Words.annual)", row: yr, sections: Triggers.year(d, t.year))
                     }
-                    let lSec = Triggers.luck(d, luck)
                     summaryCard(Words.luckPillar, luck.span, luck.row, Z.pink) {
-                        detail = RowDetail(title: "\(luck.span) · \(Words.luckPillar)", row: luck.row, sections: lSec)
+                        detail = RowDetail(title: "\(luck.span) · \(Words.luckPillar)", row: luck.row, sections: Triggers.luck(d, luck))
                     }
                 }
                 .padding(20)
@@ -100,6 +98,7 @@ struct TodayTab: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(Z.lime))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 3))
         }
+        .buttonStyle(RowPressStyle())
         .padding(.top, 14)
         .accessibilityLabel(L("選擇日期", "Choose date", "Elegir fecha", "Scegli data"))
     }
@@ -120,12 +119,16 @@ struct TodayTab: View {
                     .background(RoundedRectangle(cornerRadius: 18).fill(Z.panel))
                 HStack(spacing: 12) {
                     Button(L("回到今天", "Today", "Hoy", "Oggi")) {
+                        Z.haptic(.light)
                         date = Date()
                         showCalendar = false
                     }
                     .buttonStyle(ZButtonStyle(color: Z.cyan))
-                    Button(L("完成", "Done", "Listo", "Fatto")) { showCalendar = false }
-                        .buttonStyle(ZButtonStyle())
+                    Button(L("完成", "Done", "Listo", "Fatto")) {
+                        Z.haptic(.light)
+                        showCalendar = false
+                    }
+                    .buttonStyle(ZButtonStyle())
                 }
                 Spacer()
             }
@@ -164,7 +167,7 @@ struct TodayTab: View {
                 CauseLine(reading: row.reading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 }
 
@@ -180,7 +183,7 @@ struct LuckTab: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             if let d = store.destiny {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     ZHeader(title: L("運勢", "Luck", "Suerte", "Sorte"), subtitle: "\(Words.monthly) · \(Words.annual) · \(Words.luckPillar)")
                     ZSegments(items: [(0, Words.monthly), (1, Words.annual), (2, Words.luckPillar)], selection: $mode)
 
@@ -215,9 +218,8 @@ struct LuckTab: View {
         ForEach(0..<12, id: \.self) { i in
             let y = annualStart + i
             let r = d.year(y)
-            let sec = Triggers.year(d, y)
             SimpleRow(label: String(y), row: r, palace: r.palace, highlight: y == now) {
-                detail = RowDetail(title: "\(Words.year(y)) · \(Words.annual)", row: r, sections: sec)
+                detail = RowDetail(title: "\(Words.year(y)) · \(Words.annual)", row: r, sections: Triggers.year(d, y))
             }
         }
     }
@@ -226,9 +228,8 @@ struct LuckTab: View {
     private func decades(_ d: Destiny) -> some View {
         let now = Today.components.year
         ForEach(d.luckPeriods(count: 10)) { p in
-            let sec = Triggers.luck(d, p)
             SimpleRow(label: p.span, row: p.row, palace: p.row.palace, highlight: p.contains(now)) {
-                detail = RowDetail(title: "\(p.span) · \(Words.luckPillar)", row: p.row, sections: sec)
+                detail = RowDetail(title: "\(p.span) · \(Words.luckPillar)", row: p.row, sections: Triggers.luck(d, p))
             }
         }
     }
@@ -245,10 +246,8 @@ struct ChartTab: View {
         ScrollView(showsIndicators: false) {
             if let d = store.destiny {
                 let type = Enneagram.type(forLifeNumber: d.lifeNumber)
-                let good = d.natalChart.filter { $0.reading.verdict == .good }.count
-                let bad = d.natalChart.filter { $0.reading.verdict == .bad }.count
 
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     ZHeader(title: L("我的命盤", "My chart", "Mi carta", "La mia carta"), subtitle: "NATAL CHART")
 
                     TVScreen(glow: Z.orange) {
@@ -272,7 +271,8 @@ struct ChartTab: View {
                             .foregroundColor(Z.text)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
-                            withAnimation { showMore.toggle() }
+                            Z.haptic(.light)
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) { showMore.toggle() }
                         } label: {
                             Text(showMore ? L("收起 ▲", "Less ▲", "Menos ▲", "Meno ▲") : L("看完整性格分析 ▼", "Full analysis ▼", "Análisis completo ▼", "Analisi completa ▼"))
                                 .font(Z.title(13))
@@ -295,18 +295,12 @@ struct ChartTab: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(L("本命十二宮", "The twelve palaces", "Los doce palacios", "I dodici palazzi"))
-                            .font(Z.title(20))
-                            .foregroundColor(Z.text)
-                        Text("\(Verdict.good.name) \(good) · \(Verdict.neutral.name) \(12 - good - bad) · \(Verdict.bad.name) \(bad)")
-                            .font(Z.body(13))
-                            .foregroundColor(Z.dim)
-                    }
+                    Text(L("本命十二宮", "The twelve palaces", "Los doce palacios", "I dodici palazzi"))
+                        .font(Z.title(20))
+                        .foregroundColor(Z.text)
 
                     ForEach(d.natalChart) { r in
-                        SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r,
-                                  highlight: r.index == 0) {
+                        SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r) {
                             detail = RowDetail(title: "\(Words.palace(r.palace)) · \(Palace.name(r.palace))", row: r, sections: Triggers.natal(d, r))
                         }
                     }
@@ -332,19 +326,21 @@ struct MatchTab: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             if let me = store.destiny {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     ZHeader(title: L("合盤", "Synastry", "Sinastría", "Sinastria"), subtitle: "SYNASTRY")
 
                     if let n = nameMatch {
                         nameResult(me, n)
-                        Button(L("重新合盤", "Combine again", "Combinar de nuevo", "Combina di nuovo")) {
-                            withAnimation { nameMatch = nil }
+                        Button(L("換一個名字", "Try another name", "Otro nombre", "Un altro nome")) {
+                            Z.haptic(.light)
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) { nameMatch = nil }
                         }
                         .buttonStyle(ZButtonStyle(color: Z.cyan))
                     } else if let p = current {
                         result(me, p)
                         Button(L("重新合盤", "Combine again", "Combinar de nuevo", "Combina di nuovo")) {
-                            withAnimation { current = nil }
+                            Z.haptic(.light)
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) { current = nil }
                         }
                         .buttonStyle(ZButtonStyle(color: Z.cyan))
                     } else {
@@ -354,6 +350,7 @@ struct MatchTab: View {
                 .padding(20)
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .sheet(item: $detail) { DetailSheet(detail: $0) }
     }
 
@@ -371,9 +368,10 @@ struct MatchTab: View {
                 Button {
                     focused = false
                     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !me.nameRows(trimmed).isEmpty else { return }
+                    let hasLetter = trimmed.unicodeScalars.contains { ($0.value >= 65 && $0.value <= 90) || ($0.value >= 97 && $0.value <= 122) }
+                    guard hasLetter else { return }
                     Z.success()
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { nameMatch = trimmed }
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { nameMatch = trimmed }
                 } label: {
                     Text(L("開始合盤  ▶", "Combine  ▶", "Combinar  ▶", "Combina  ▶"))
                 }
@@ -389,7 +387,7 @@ struct MatchTab: View {
                 let n = name.trimmingCharacters(in: .whitespaces)
                 let p = Person(name: n.isEmpty ? L("對方", "Them", "Otra persona", "L'altra persona") : n, birth: BirthDate(from: birth))
                 Z.success()
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { current = p }
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { current = p }
             } label: {
                 Text(L("開始合盤  ▶", "Combine  ▶", "Combinar  ▶", "Combina  ▶"))
             }
@@ -399,12 +397,13 @@ struct MatchTab: View {
 
     @ViewBuilder
     private func nameResult(_ me: Destiny, _ target: String) -> some View {
-        let rows = me.nameRows(target)
-        SynastryBar(names: "\(store.displayName) & \(target)")
+        let items = me.nameLetterRows(target)
+        NameSynastryBar(lifeNumber: me.lifeNumber, name: target, count: items.count)
 
-        ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
-            SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r) {
-                detail = RowDetail(title: "\(Words.palace(r.palace)) · \(Palace.name(r.palace))",
+        ForEach(items) { item in
+            let r = item.row
+            NameMatchRow(letter: item.letter, row: r) {
+                detail = RowDetail(title: "\(item.letter) · \(Words.palace(r.palace)) · \(Palace.name(r.palace))",
                                    row: r, sections: Triggers.natal(me, r))
             }
         }
@@ -434,10 +433,11 @@ struct MeTab: View {
     @State private var showProfileEdit = false
     @State private var confirmReset = false
     @State private var showAdvanced = false
+    @FocusState private var editFocused: Bool
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     ZHeader(title: L("我的資料", "My profile", "Mi perfil", "Il mio profilo"), subtitle: "PROXY PROFILE")
                     Button {
@@ -453,6 +453,7 @@ struct MeTab: View {
                             .background(RoundedRectangle(cornerRadius: 16).fill(Z.lime))
                             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 3))
                     }
+                    .buttonStyle(RowPressStyle())
                     .padding(.top, 14)
                     .accessibilityLabel(L("修改資料", "Edit profile", "Editar perfil", "Modifica profilo"))
                 }
@@ -461,6 +462,7 @@ struct MeTab: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(Lang.allCases, id: \.self) { l in
                             Button {
+                                guard store.lang != l else { return }
                                 Z.haptic(.light)
                                 store.lang = l
                             } label: {
@@ -472,6 +474,7 @@ struct MeTab: View {
                                     .background(RoundedRectangle(cornerRadius: 12).fill(store.lang == l ? Z.lime : Z.panel2))
                                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black, lineWidth: 2))
                             }
+                            .buttonStyle(RowPressStyle())
                         }
                     }
                 }
@@ -479,7 +482,8 @@ struct MeTab: View {
                 dictionary
 
                 Button {
-                    withAnimation { showAdvanced.toggle() }
+                    Z.haptic(.light)
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) { showAdvanced.toggle() }
                 } label: {
                     Text(L("進階設定", "Advanced", "Avanzado", "Avanzate") + (showAdvanced ? " ▲" : " ▼"))
                         .font(Z.title(14))
@@ -489,6 +493,7 @@ struct MeTab: View {
                     ZCard(tag: L("年錨", "Year anchor", "Anclaje anual", "Ancoraggio annuale"), accent: Z.panel2) {
                         ForEach(YearAnchor.allCases, id: \.self) { a in
                             Button {
+                                guard store.anchor != a else { return }
                                 Z.haptic(.light)
                                 store.anchor = a
                             } label: {
@@ -517,6 +522,7 @@ struct MeTab: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .sheet(isPresented: $showProfileEdit) { profileEditSheet }
         .alert(L("清除全部資料？", "Clear all data?", "¿Borrar todos los datos?", "Cancellare tutti i dati?"), isPresented: $confirmReset) {
             Button(L("清除", "Clear", "Borrar", "Cancella"), role: .destructive) { store.reset() }
@@ -535,60 +541,67 @@ struct MeTab: View {
     private var profileEditSheet: some View {
         ZStack {
             ZBackground()
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("// CODENAME")
-                        .font(Z.mono(12))
-                        .foregroundColor(Z.lime)
-                    TextField("", text: $name)
-                        .font(Z.title(26))
-                        .foregroundColor(Z.text)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .background(CutCorner(cut: 14).fill(Color.black))
-                        .overlay(CutCorner(cut: 14).stroke(Z.lime, lineWidth: 2))
-                    HazardStripes(color: Z.lime)
-                        .frame(width: 120, height: 8)
-                        .clipShape(Capsule())
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("// DATE OF BIRTH")
-                        .font(Z.mono(12))
-                        .foregroundColor(Z.orange)
-                    Text(BirthDate(from: birth).display)
-                        .font(Z.title(28))
-                        .foregroundColor(Z.text)
-                    HazardStripes(color: Z.orange)
-                        .frame(width: 120, height: 8)
-                        .clipShape(Capsule())
-                }
-
-                BirthPicker(date: $birth)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Z.panel))
-
-                HStack(spacing: 14) {
-                    Button(L("取消", "Cancel", "Cancelar", "Annulla")) {
-                        showProfileEdit = false
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("// CODENAME")
+                            .font(Z.mono(12))
+                            .foregroundColor(Z.lime)
+                        TextField("", text: $name)
+                            .font(Z.title(26))
+                            .foregroundColor(Z.text)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .background(CutCorner(cut: 14).fill(Color.black))
+                            .overlay(CutCorner(cut: 14).stroke(Z.lime, lineWidth: 2))
+                            .focused($editFocused)
+                            .submitLabel(.done)
+                            .onSubmit { editFocused = false }
+                        HazardStripes(color: Z.lime)
+                            .frame(width: 120, height: 8)
+                            .clipShape(Capsule())
                     }
-                    .buttonStyle(ZButtonStyle(color: Z.cyan))
 
-                    Button(L("儲存", "Save", "Guardar", "Salva")) {
-                        let n = name.trimmingCharacters(in: .whitespaces)
-                        store.owner = Person(id: store.owner?.id ?? UUID(),
-                                             name: n.isEmpty ? L("你", "You", "Tú", "Tu") : n,
-                                             birth: BirthDate(from: birth))
-                        Z.success()
-                        showProfileEdit = false
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("// DATE OF BIRTH")
+                            .font(Z.mono(12))
+                            .foregroundColor(Z.orange)
+                        Text(BirthDate(from: birth).display)
+                            .font(Z.title(28))
+                            .foregroundColor(Z.text)
+                        HazardStripes(color: Z.orange)
+                            .frame(width: 120, height: 8)
+                            .clipShape(Capsule())
                     }
-                    .buttonStyle(ZButtonStyle(color: Z.lime))
-                }
 
-                Spacer()
+                    BirthPicker(date: $birth)
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 18).fill(Z.panel))
+
+                    HStack(spacing: 14) {
+                        Button(L("取消", "Cancel", "Cancelar", "Annulla")) {
+                            editFocused = false
+                            Z.haptic(.light)
+                            showProfileEdit = false
+                        }
+                        .buttonStyle(ZButtonStyle(color: Z.cyan))
+
+                        Button(L("儲存", "Save", "Guardar", "Salva")) {
+                            editFocused = false
+                            let n = name.trimmingCharacters(in: .whitespaces)
+                            store.owner = Person(id: store.owner?.id ?? UUID(),
+                                                 name: n.isEmpty ? L("你", "You", "Tú", "Tu") : n,
+                                                 birth: BirthDate(from: birth))
+                            Z.success()
+                            showProfileEdit = false
+                        }
+                        .buttonStyle(ZButtonStyle(color: Z.lime))
+                    }
+                }
+                .padding(20)
+                .padding(.top, 16)
             }
-            .padding(20)
-            .padding(.top, 16)
+            .scrollDismissesKeyboard(.interactively)
         }
         .preferredColorScheme(.dark)
     }
@@ -596,7 +609,9 @@ struct MeTab: View {
     private var dictionary: some View {
         let q = query.trimmingCharacters(in: .whitespaces)
         let list = (1...12).filter { p in
-            q.isEmpty || Topic.title(p).contains(q) || Palace.keywords(p).contains { $0.contains(q) }
+            q.isEmpty
+                || Topic.title(p).localizedCaseInsensitiveContains(q)
+                || Palace.text(p).localizedCaseInsensitiveContains(q)
         }
         return ZCard(tag: L("十二宮含義", "Meanings of the twelve palaces", "Significados de los doce palacios", "Significati dei dodici palazzi"), tagColor: Z.lime, accent: Z.lime) {
             HStack {
@@ -608,16 +623,18 @@ struct MeTab: View {
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
 
-            ForEach(list, id: \.self) { p in
-                HStack(alignment: .top, spacing: 10) {
-                    TopicBadge(palace: p, size: 34)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Topic.title(p)).font(Z.title(15)).foregroundColor(Z.text)
-                        Text(Palace.text(p)).font(Z.body(12)).foregroundColor(Z.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(list, id: \.self) { p in
+                    HStack(alignment: .top, spacing: 10) {
+                        TopicBadge(palace: p, size: 34)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Topic.title(p)).font(Z.title(15)).foregroundColor(Z.text)
+                            Text(Palace.text(p)).font(Z.body(12)).foregroundColor(Z.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .padding(.vertical, 2)
                 }
-                .padding(.vertical, 2)
             }
             if list.isEmpty {
                 Text(L("找不到「\(q)」", "No match for “\(q)”", "Sin resultados para «\(q)»", "Nessun risultato per «\(q)»")).font(Z.body(13)).foregroundColor(Z.dim)
