@@ -346,6 +346,12 @@ struct Destiny: Hashable {
         return luckAspects(containing: y).filter { $0.row.reading.result == p || $0.row.reading.cause == p }
     }
 
+    /// 流年引動的本命宮：本命盤中果或因等於流年宮位
+    func triggeredNatalRows(forYear y: Int) -> [PalaceRow] {
+        let p = year(y).palace
+        return natalChart.filter { $0.reading.result == p || $0.reading.cause == p }
+    }
+
     /// 大運引動的本命宮：果或因等於大運宮位
     func triggeredNatalRows(for period: LuckPeriod) -> [PalaceRow] {
         let p = period.row.palace
@@ -355,6 +361,15 @@ struct Destiny: Hashable {
     /// 本命宮引動的其他本命宮：果或因等於該宮位者（不含本宮）
     func triggeredNatalRows(forPalace p: Int) -> [PalaceRow] {
         natalChart.filter { $0.palace != p && ($0.reading.result == p || $0.reading.cause == p) }
+    }
+
+    /// 名字合盤：名字裡每一個英文字母（a=1…z=26）加上自己靈數、十二進制，對到本命盤那一宮
+    func nameRows(_ name: String) -> [PalaceRow] {
+        name.lowercased().unicodeScalars.compactMap { u in
+            guard u.value >= 97, u.value <= 122 else { return nil }
+            let palace = Num.r12(lifeNumber + Int(u.value) - 96)
+            return natalChart.first { $0.palace == palace }
+        }
     }
 
     /// 月運：大運三柱 + 流年三柱，由流年宮位前一宮起排。

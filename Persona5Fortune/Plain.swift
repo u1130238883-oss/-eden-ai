@@ -233,12 +233,12 @@ enum Triggers {
 
     static func year(_ d: Destiny, _ y: Int) -> [DetailSection] {
         let yr = d.year(y)
-        let items = d.triggeredAspects(forYear: y).map { TriggerItem(label: "\($0.aspect) \(Palace.name($0.aspect))", row: $0.row) }
-        return [DetailSection(title: L("流年引動的大運方面", "Luck Pillar aspects triggered", "Aspectos del pilar activados", "Aspetti del pilastro attivati"),
-                              note: L("流年 \(yr.palace)宮・\(Palace.name(yr.palace))：大運方面中果或因為 \(yr.palace) 者被引動",
-                                      "Annual palace \(yr.palace) · \(Palace.name(yr.palace)): pillar aspects whose effect or cause is \(yr.palace) are triggered",
-                                      "Palacio anual \(yr.palace) · \(Palace.name(yr.palace)): se activan los aspectos del pilar cuyo efecto o causa es \(yr.palace)",
-                                      "Palazzo annuale \(yr.palace) · \(Palace.name(yr.palace)): si attivano gli aspetti del pilastro il cui effetto o causa è \(yr.palace)"),
+        let items = d.triggeredNatalRows(forYear: y).map { TriggerItem(label: "\($0.palace) \(Palace.name($0.palace))", row: $0) }
+        return [DetailSection(title: L("流年引動的本命宮", "Natal palaces triggered", "Palacios natales activados", "Palazzi natali attivati"),
+                              note: L("流年 \(yr.palace)宮・\(Palace.name(yr.palace))：本命宮中果或因為 \(yr.palace) 者被引動",
+                                      "Annual palace \(yr.palace) · \(Palace.name(yr.palace)): natal palaces whose effect or cause is \(yr.palace) are triggered",
+                                      "Palacio anual \(yr.palace) · \(Palace.name(yr.palace)): se activan los palacios natales cuyo efecto o causa es \(yr.palace)",
+                                      "Palazzo annuale \(yr.palace) · \(Palace.name(yr.palace)): si attivano i palazzi natali il cui effetto o causa è \(yr.palace)"),
                               items: items)]
     }
 

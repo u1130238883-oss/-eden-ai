@@ -1,8 +1,8 @@
-name: Build unsigned IPA
+name: Build Quidam IPA
 
 on:
   push:
-    branches: ["**"]
+    branches: [quidam-ipa]
     paths-ignore:
       - "dist/**"
   workflow_dispatch:
@@ -41,20 +41,30 @@ jobs:
           rm -rf Payload && mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Persona5Fortune.app Payload/
           mkdir -p dist
-          rm -f dist/Persona5Fortune.ipa
-          zip -qry dist/Persona5Fortune.ipa Payload
+          rm -f dist/Quidam.ipa dist/Persona5Fortune.ipa
+          zip -qry dist/Quidam.ipa Payload
           ls -la dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Persona5Fortune-ipa
-          path: dist/Persona5Fortune.ipa
+          name: Quidam-ipa
+          path: dist/Quidam.ipa
 
       - name: Commit IPA back to branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/Persona5Fortune.ipa
-          git commit -m "Build unsigned IPA [skip ci]" || exit 0
+          git add -f dist/Quidam.ipa
+          git commit -m "Build Quidam unsigned IPA [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: quidam-ipa-2026-11-30
+          name: Quidam IPA（2026-11-30，9太陽圖標、名字合盤、流年引動本命、3宮加接觸、11宮加社會）
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: dist/Quidam.ipa
+          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune），無大運「被影響」，第 3 宮「出門」後加「接觸」，第 11 宮加「社會」，2 宮刪口腔、3 宮刪甲狀腺。

@@ -148,7 +148,7 @@ struct SetupView: View {
                     Text("WELCOME, PROXY")
                         .font(Z.mono(12))
                         .foregroundColor(Z.lime)
-                    Text("Hollow")
+                    Text("Quidam")
                         .font(Z.title(44))
                         .italic()
                         .foregroundColor(Z.text)

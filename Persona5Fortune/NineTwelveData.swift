@@ -86,7 +86,6 @@ enum PalaceData {
                 "價值觀",
                 "認知",
                 "動力",
-                "口腔",
             ],
             [
                 "交流",
@@ -114,7 +113,6 @@ enum PalaceData {
                 "活力",
                 "新鮮感",
                 "精神",
-                "甲狀腺",
             ],
             [
                 "家庭",
@@ -331,7 +329,6 @@ enum PalaceData {
                 "Values",
                 "Cognition",
                 "Motivation",
-                "The mouth",
             ],
             [
                 "Communication",
@@ -359,7 +356,6 @@ enum PalaceData {
                 "Liveliness",
                 "A sense of novelty",
                 "Spirit",
-                "The thyroid",
             ],
             [
                 "Home",
@@ -576,7 +572,6 @@ enum PalaceData {
                 "Valores",
                 "Cognición",
                 "Motivación",
-                "La boca",
             ],
             [
                 "Comunicación",
@@ -604,7 +599,6 @@ enum PalaceData {
                 "Vivacidad",
                 "Sensación de novedad",
                 "Espíritu",
-                "La tiroides",
             ],
             [
                 "Hogar",
@@ -821,7 +815,6 @@ enum PalaceData {
                 "Valori",
                 "Cognizione",
                 "Motivazione",
-                "La bocca",
             ],
             [
                 "Comunicazione",
@@ -849,7 +842,6 @@ enum PalaceData {
                 "Vivacità",
                 "Senso di novità",
                 "Spirito",
-                "La tiroide",
             ],
             [
                 "Casa",

@@ -325,6 +325,7 @@ struct MatchTab: View {
     @State private var name = ""
     @State private var birth = Date(timeIntervalSince1970: 946_684_800)
     @State private var current: Person?
+    @State private var nameMatch: String?
     @State private var detail: RowDetail?
     @FocusState private var focused: Bool
 
@@ -334,35 +335,20 @@ struct MatchTab: View {
                 VStack(alignment: .leading, spacing: 18) {
                     ZHeader(title: L("合盤", "Synastry", "Sinastría", "Sinastria"), subtitle: "SYNASTRY")
 
-                    if let p = current {
+                    if let n = nameMatch {
+                        nameResult(me, n)
+                        Button(L("重新合盤", "Combine again", "Combinar de nuevo", "Combina di nuovo")) {
+                            withAnimation { nameMatch = nil }
+                        }
+                        .buttonStyle(ZButtonStyle(color: Z.cyan))
+                    } else if let p = current {
                         result(me, p)
-                        Button(L("換一個人合盤", "Someone else", "Otra persona", "Un'altra persona")) {
+                        Button(L("重新合盤", "Combine again", "Combinar de nuevo", "Combina di nuovo")) {
                             withAnimation { current = nil }
                         }
                         .buttonStyle(ZButtonStyle(color: Z.cyan))
                     } else {
-                        form
-                    }
-
-                    if !store.others.isEmpty && current == nil {
-                        ZCard(tag: L("最近合盤", "Recently combined", "Combinados recientemente", "Combinati di recente"), tagColor: Z.cyan, accent: Z.cyan) {
-                            ForEach(store.others) { p in
-                                Button {
-                                    Z.haptic(.light)
-                                    withAnimation { current = p }
-                                } label: {
-                                    HStack {
-                                        Image(systemName: "person.fill")
-                                        Text(p.name)
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                    }
-                                    .font(Z.title(16))
-                                    .foregroundColor(Z.text)
-                                    .padding(.vertical, 6)
-                                }
-                            }
-                        }
+                        form(me)
                     }
                 }
                 .padding(20)
@@ -371,9 +357,9 @@ struct MatchTab: View {
         .sheet(item: $detail) { DetailSheet(detail: $0) }
     }
 
-    private var form: some View {
+    private func form(_ me: Destiny) -> some View {
         VStack(spacing: 18) {
-            ZCard(tag: L("對方的名字", "Their name", "Su nombre", "Il suo nome"), tagColor: Z.lime, accent: Z.lime) {
+            ZCard(tag: L("對方的名字", "Their name", "Su nombre", "Il suo nome"), tagColor: Z.cyan, accent: Z.cyan) {
                 TextField("", text: $name)
                     .font(Z.title(20))
                     .foregroundColor(.black)
@@ -382,22 +368,45 @@ struct MatchTab: View {
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit { focused = false }
+                Button {
+                    focused = false
+                    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !me.nameRows(trimmed).isEmpty else { return }
+                    Z.success()
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { nameMatch = trimmed }
+                } label: {
+                    Text(L("開始合盤  ▶", "Combine  ▶", "Combinar  ▶", "Combina  ▶"))
+                }
+                .buttonStyle(ZButtonStyle(color: Z.lime))
             }
+
             ZCard(tag: L("對方的生日", "Their birthday", "Su fecha de nacimiento", "La sua data di nascita"), tagColor: Z.lime, accent: Z.lime) {
                 BirthPicker(date: $birth)
             }
+
             Button {
                 focused = false
                 let n = name.trimmingCharacters(in: .whitespaces)
                 let p = Person(name: n.isEmpty ? L("對方", "Them", "Otra persona", "L'altra persona") : n, birth: BirthDate(from: birth))
-                store.addOther(p)
                 Z.success()
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { current = p }
-                name = ""
             } label: {
                 Text(L("開始合盤  ▶", "Combine  ▶", "Combinar  ▶", "Combina  ▶"))
             }
-            .buttonStyle(ZButtonStyle(color: Z.lime))
+            .buttonStyle(ZButtonStyle(color: Z.cyan))
+        }
+    }
+
+    @ViewBuilder
+    private func nameResult(_ me: Destiny, _ target: String) -> some View {
+        let rows = me.nameRows(target)
+        SynastryBar(names: "\(store.displayName) & \(target)")
+
+        ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+            SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r) {
+                detail = RowDetail(title: "\(Words.palace(r.palace)) · \(Palace.name(r.palace))",
+                                   row: r, sections: Triggers.natal(me, r))
+            }
         }
     }
 
@@ -408,8 +417,7 @@ struct MatchTab: View {
         SynastryBar(names: "\(store.displayName) & \(p.name)")
 
         ForEach(s.chart) { r in
-            SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r,
-                      highlight: r.index == 0) {
+            SimpleRow(label: "\(r.palace) \(Palace.name(r.palace))", row: r) {
                 detail = RowDetail(title: "\(L("合盤", "Synastry", "Sinastría", "Sinastria")) · \(Words.palace(r.palace)) · \(Palace.name(r.palace))", row: r)
             }
         }
@@ -423,14 +431,31 @@ struct MeTab: View {
     @State private var name = ""
     @State private var birth = Date()
     @State private var query = ""
-    @State private var saved = false
+    @State private var showProfileEdit = false
     @State private var confirmReset = false
     @State private var showAdvanced = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                ZHeader(title: L("我的資料", "My profile", "Mi perfil", "Il mio profilo"), subtitle: "PROXY PROFILE")
+                HStack(alignment: .top) {
+                    ZHeader(title: L("我的資料", "My profile", "Mi perfil", "Il mio profilo"), subtitle: "PROXY PROFILE")
+                    Button {
+                        Z.haptic(.light)
+                        name = store.owner?.name ?? ""
+                        birth = store.owner?.birth.date ?? Date()
+                        showProfileEdit = true
+                    } label: {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundColor(.black)
+                            .frame(width: 58, height: 58)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(Z.lime))
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black, lineWidth: 3))
+                    }
+                    .padding(.top, 14)
+                    .accessibilityLabel(L("修改資料", "Edit profile", "Editar perfil", "Modifica profilo"))
+                }
 
                 ZCard(tag: L("語言", "Language", "Idioma", "Lingua"), tagColor: Z.cyan, accent: Z.cyan) {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -450,28 +475,6 @@ struct MeTab: View {
                         }
                     }
                 }
-
-                ZCard(tag: L("名字", "Name", "Nombre", "Nome")) {
-                    TextField("", text: $name)
-                        .font(Z.title(20))
-                        .foregroundColor(.black)
-                        .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
-                }
-                ZCard(tag: L("生日", "Birthday", "Fecha de nacimiento", "Data di nascita"), tagColor: Z.orange, accent: Z.orange) {
-                    BirthPicker(date: $birth)
-                }
-                Button {
-                    let n = name.trimmingCharacters(in: .whitespaces)
-                    store.owner = Person(id: store.owner?.id ?? UUID(), name: n.isEmpty ? L("你", "You", "Tú", "Tu") : n,
-                                         birth: BirthDate(from: birth))
-                    Z.success()
-                    withAnimation { saved = true }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { withAnimation { saved = false } }
-                } label: {
-                    Text(saved ? L("已儲存 ✓", "Saved ✓", "Guardado ✓", "Salvato ✓") : L("儲存", "Save", "Guardar", "Salva"))
-                }
-                .buttonStyle(ZButtonStyle())
 
                 dictionary
 
@@ -514,13 +517,14 @@ struct MeTab: View {
             }
             .padding(20)
         }
+        .sheet(isPresented: $showProfileEdit) { profileEditSheet }
         .alert(L("清除全部資料？", "Clear all data?", "¿Borrar todos los datos?", "Cancellare tutti i dati?"), isPresented: $confirmReset) {
             Button(L("清除", "Clear", "Borrar", "Cancella"), role: .destructive) { store.reset() }
             Button(L("取消", "Cancel", "Cancelar", "Annulla"), role: .cancel) {}
         } message: {
-            Text(L("你的資料與合盤紀錄都會被刪除，無法復原。", "Your birth details and synastry history will be deleted. This cannot be undone.",
-                   "Se borrarán tus datos de nacimiento y el historial de sinastría. No se puede deshacer.",
-                   "I tuoi dati di nascita e la cronologia della sinastria verranno eliminati. Non si può annullare."))
+            Text(L("你的資料都會被刪除，無法復原。", "Your birth details will be deleted. This cannot be undone.",
+                   "Se borrarán tus datos de nacimiento. No se puede deshacer.",
+                   "I tuoi dati di nascita verranno eliminati. Non si può annullare."))
         }
         .onAppear {
             name = store.owner?.name ?? ""
@@ -528,12 +532,73 @@ struct MeTab: View {
         }
     }
 
+    private var profileEditSheet: some View {
+        ZStack {
+            ZBackground()
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("// CODENAME")
+                        .font(Z.mono(12))
+                        .foregroundColor(Z.lime)
+                    TextField("", text: $name)
+                        .font(Z.title(26))
+                        .foregroundColor(Z.text)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .background(CutCorner(cut: 14).fill(Color.black))
+                        .overlay(CutCorner(cut: 14).stroke(Z.lime, lineWidth: 2))
+                    HazardStripes(color: Z.lime)
+                        .frame(width: 120, height: 8)
+                        .clipShape(Capsule())
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("// DATE OF BIRTH")
+                        .font(Z.mono(12))
+                        .foregroundColor(Z.orange)
+                    Text(BirthDate(from: birth).display)
+                        .font(Z.title(28))
+                        .foregroundColor(Z.text)
+                    HazardStripes(color: Z.orange)
+                        .frame(width: 120, height: 8)
+                        .clipShape(Capsule())
+                }
+
+                BirthPicker(date: $birth)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Z.panel))
+
+                HStack(spacing: 14) {
+                    Button(L("取消", "Cancel", "Cancelar", "Annulla")) {
+                        showProfileEdit = false
+                    }
+                    .buttonStyle(ZButtonStyle(color: Z.cyan))
+
+                    Button(L("儲存", "Save", "Guardar", "Salva")) {
+                        let n = name.trimmingCharacters(in: .whitespaces)
+                        store.owner = Person(id: store.owner?.id ?? UUID(),
+                                             name: n.isEmpty ? L("你", "You", "Tú", "Tu") : n,
+                                             birth: BirthDate(from: birth))
+                        Z.success()
+                        showProfileEdit = false
+                    }
+                    .buttonStyle(ZButtonStyle(color: Z.lime))
+                }
+
+                Spacer()
+            }
+            .padding(20)
+            .padding(.top, 16)
+        }
+        .preferredColorScheme(.dark)
+    }
+
     private var dictionary: some View {
         let q = query.trimmingCharacters(in: .whitespaces)
         let list = (1...12).filter { p in
             q.isEmpty || Topic.title(p).contains(q) || Palace.keywords(p).contains { $0.contains(q) }
         }
-        return ZCard(tag: L("十二宮含義", "Meanings of the twelve palaces", "Significados de los doce palacios", "Significati dei dodici palazzi"), tagColor: Z.cyan, accent: Z.cyan) {
+        return ZCard(tag: L("十二宮含義", "Meanings of the twelve palaces", "Significados de los doce palacios", "Significati dei dodici palazzi"), tagColor: Z.lime, accent: Z.lime) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundColor(.black)
                 TextField("", text: $query, prompt: Text(L("搜尋含義", "Search meanings", "Buscar significados", "Cerca significati")).foregroundColor(.gray))
