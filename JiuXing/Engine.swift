@@ -139,9 +139,9 @@ struct Chart {
         self.init(year: c.year!, month: c.month!, day: c.day!)
     }
 
-    /// 流年：出生年落在命主靈數宮位的下一宮，之後每年倒序一宮，十二年一輪
+    /// 流年：命宮首列固定對應 2017 年，之後每年倒序一宮，十二年一輪
     func rowIndex(forYear y: Int) -> Int {
-        ((y - birthYear + 1) % 12 + 12) % 12
+        ((y - 2017) % 12 + 12) % 12
     }
 
     func yearRow(_ y: Int) -> PalaceRow { rows[rowIndex(forYear: y)] }
@@ -154,6 +154,15 @@ struct Chart {
 
     /// 大運：出生年位於九宮中靈數的下一位，走到第⑨位為一個大運結束，之後每九年一個大運
     func majorPeriod(containing y: Int) -> ClosedRange<Int> {
+        if y < birthYear {
+            var end = birthYear - 1
+            var start = end - 8
+            while y < start {
+                end = start - 1
+                start = end - 8
+            }
+            return start...end
+        }
         let pos = lifeNumber % 9 + 1
         let firstEnd = birthYear + (9 - pos)
         if y <= firstEnd { return birthYear...firstEnd }
