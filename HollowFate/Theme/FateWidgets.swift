@@ -90,7 +90,7 @@ struct PillarChip: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(label).font(.system(size: 9, weight: .heavy)).foregroundColor(Z.dim).lineLimit(1)
+            Text(label).font(.system(size: 9, weight: .heavy)).foregroundColor(Z.dim).lineLimit(1).minimumScaleFactor(0.65)
             if let raw = raw {
                 Text(verbatim: raw).font(Z.mono(9)).foregroundColor(Z.dim.opacity(0.8))
             }
@@ -158,11 +158,12 @@ struct RowLine: View {
                         .font(.system(size: 13, weight: .heavy))
                         .foregroundColor(Z.text)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 Text(Palace.brief(p, lang: lang))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(Z.dim)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             Spacer(minLength: 4)
             VerdictBadge(reading: row.reading, lang: lang, scale: 0.8)
@@ -202,10 +203,10 @@ struct SummaryCard: View {
                 if !tag.isEmpty {
                     SkewTag(text: tag, bg: accent)
                 }
-                Text(verbatim: title).font(Z.heavy(15)).foregroundColor(Z.text).lineLimit(1)
+                Text(verbatim: title).font(Z.heavy(15)).foregroundColor(Z.text).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 if let caption = caption {
-                    Text(verbatim: caption).font(Z.mono(10)).foregroundColor(Z.dim).lineLimit(1)
+                    Text(verbatim: caption).font(Z.mono(10)).foregroundColor(Z.dim).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             HStack(spacing: 12) {

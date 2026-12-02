@@ -258,7 +258,7 @@ struct DayNightCard: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundColor(color)
-                Text(label).font(Z.heavy(12)).foregroundColor(Z.text).lineLimit(1)
+                Text(label).font(Z.heavy(12)).foregroundColor(Z.text).lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(verbatim: "\(palace)")

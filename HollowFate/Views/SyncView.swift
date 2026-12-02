@@ -159,7 +159,7 @@ struct SyncResult: View {
         let t = state.t
         let type = Enneagram.type(forLifeNumber: d.lifeNumber)
         return VStack(alignment: alignment, spacing: 4) {
-            Text(name).font(Z.heavy(16)).foregroundColor(Z.text).lineLimit(1)
+            Text(name).font(Z.heavy(16)).foregroundColor(Z.text).lineLimit(1).minimumScaleFactor(0.7)
             Text(verbatim: String(format: "%04d.%02d.%02d", d.birth.year, d.birth.month, d.birth.day)).font(Z.mono(10)).foregroundColor(Z.dim)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(t.lifeNumber).font(.system(size: 10, weight: .heavy)).foregroundColor(Z.dim)

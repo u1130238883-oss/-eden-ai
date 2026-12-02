@@ -100,7 +100,7 @@ struct PalaceIndexRow: View {
                     ElementTag(element: Element.of(palace: palace), lang: lang, compact: true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Palace.shortName(palace, lang: lang)).font(Z.heavy(14)).foregroundColor(Z.text)
-                        Text(Palace.brief(palace, lang: lang)).font(.system(size: 11)).foregroundColor(Z.dim).lineLimit(1)
+                        Text(Palace.brief(palace, lang: lang)).font(.system(size: 11)).foregroundColor(Z.dim).lineLimit(2)
                     }
                     Spacer()
                     Image(systemName: open ? "minus" : "plus")

@@ -84,10 +84,10 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: hollowfate-guide-ipa-2026-12-02
-          name: Guide (HollowFate) IPA（2026-12-02，合盤十二宮去除命宮與特殊底框＋固定 2017 年錨修正流年／大運／月運）
+          tag_name: hollowfate-guide-ipa-2026-12-02b
+          name: Guide (HollowFate) IPA（2026-12-02b，排版修正：宮位摘要兩行顯示與外文標題自動縮放）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: HollowFate.ipa
           body: |
-            未簽名 IPA（Guide v1.0.1 build 2 / com.miro.hollowfate）：合盤十二宮首列去除「命宮」標籤並與其餘 11 宮統一卡片排版；底層流年／大運／月運首列固定對應 2017 年（2007/1/23 大運 4宮好8因12、2008/6/20 流年 12宮壞4因11）。
+            未簽名 IPA（Guide v1.0.2 build 3 / com.miro.hollowfate）：合盤十二宮首列去除「命宮」標籤並與其餘 11 宮統一卡片排版；底層流年／大運／月運首列固定對應 2017 年（2007/1/23 大運 4宮好8因12、2008/6/20 流年 12宮壞4因11）。
