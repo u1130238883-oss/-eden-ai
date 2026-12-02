@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,9 +66,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: jiuxing-ipa-2026-12-01
-          name: Nine & Twelve (JiuXing) IPA（2026-12-01，修正流年／大運／月運底層年錨為 2017 起算）
+          tag_name: jiuxing-ipa-2026-12-02
+          name: Nine & Twelve (JiuXing) IPA（2026-12-02，排版修正：靈數方塊與宮位列不再溢出或截斷）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NineAndTwelve.ipa
-          body: 未簽名的 IPA（com.minrifumknri.jiuxing，Xcode 26 編譯）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。請用 Sideloadly / AltStore / TrollStore 等工具簽名安裝。
+          body: 未簽名的 IPA（com.minrifumknri.jiuxing，Xcode 26 編譯）：排版修正——設定／今日／合盤頁靈數方塊內的「Numero vitale」等外文標籤自動縮放不再溢出方塊、宮位摘要改為最多兩行顯示；並保留修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。請用 Sideloadly / AltStore / TrollStore 等工具簽名安裝。

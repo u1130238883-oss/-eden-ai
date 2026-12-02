@@ -175,6 +175,7 @@ struct Marker: View {
             .padding(.vertical, 3)
             .background(dark ? Theme.ink : Theme.gold, in: Capsule())
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -313,7 +314,7 @@ struct PalaceRowView: View {
                 Text(lang.summary(palace, count: 3))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             .layoutPriority(1)
             Spacer(minLength: 6)

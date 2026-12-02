@@ -126,7 +126,7 @@ struct TodayView: View {
                 }
                 Spacer()
                 VStack(spacing: 0) {
-                    Text(lang.t("lifeNumber")).font(.caption.weight(.semibold))
+                    Text(lang.t("lifeNumber")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 6)
                     Text("\(chart.lifeNumber)").font(Theme.rounded(40))
                 }
                 .foregroundStyle(Theme.ink)
@@ -761,7 +761,7 @@ struct MatchResultView: View {
                 }
                 Spacer()
                 VStack(spacing: 0) {
-                    Text(lang.t("lifeNumber")).font(.caption.weight(.semibold))
+                    Text(lang.t("lifeNumber")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 6)
                     // 顯示對方自己的靈數（不是合盤靈數）
                     Text("\(other.lifeNumber)").font(Theme.rounded(40))
                 }
@@ -842,7 +842,7 @@ struct ProfileEditor: View {
                     }
                     Spacer(minLength: 8)
                     VStack(spacing: 0) {
-                        Text(lang.t("lifeNumber")).font(.caption2.weight(.semibold))
+                        Text(lang.t("lifeNumber")).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 4)
                         Text("\(n)").font(Theme.rounded(28))
                     }
                     .foregroundStyle(Theme.ink)
@@ -920,7 +920,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         VStack(spacing: 0) {
-                            Text(lang.t("lifeNumber")).font(.caption.weight(.semibold))
+                            Text(lang.t("lifeNumber")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 6)
                             Text("\(chart.lifeNumber)").font(Theme.rounded(40))
                         }
                         .foregroundStyle(Theme.ink)
@@ -1254,7 +1254,7 @@ struct AspectCard: View {
                     if active {
                         Marker(text: lang.t("activeTag"))
                     }
-                    Text(lang.palaceTitle(aspect.palace)).font(.headline).lineLimit(1)
+                    Text(lang.palaceTitle(aspect.palace)).font(.headline).lineLimit(1).minimumScaleFactor(0.65)
                 }
                 Spacer(minLength: 6)
                 VerdictPill(reading: r)
