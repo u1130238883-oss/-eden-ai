@@ -41,13 +41,15 @@ struct TodayTab: View {
                             Text("\(f.dayPalace) \(Palace.name(f.dayPalace))")
                                 .font(Z.title(38))
                                 .foregroundColor(Z.text)
+                                .multilineTextAlignment(.center)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.45)
+                                .minimumScaleFactor(0.5)
                             Text(Topic.title(f.dayPalace))
                                 .font(Z.title(15))
                                 .foregroundColor(Z.lime)
+                                .multilineTextAlignment(.center)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.6)
+                                .minimumScaleFactor(0.7)
                             Text(L("容易碰到：", "Likely to meet: ", "Es probable encontrar: ", "Probabile incontrare: ") + Topic.hint(f.dayPalace))
                                 .font(Z.body(15))
                                 .foregroundColor(Z.dim)
@@ -59,10 +61,14 @@ struct TodayTab: View {
                         HStack(spacing: 12) {
                             TopicBadge(palace: f.nightPalace, size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(f.nightPalace) \(Palace.name(f.nightPalace)) · \(Topic.title(f.nightPalace))")
+                                let pName = Palace.name(f.nightPalace)
+                                let tTitle = Topic.title(f.nightPalace)
+                                let nightHead = tTitle.hasPrefix(pName + " · ") ? "\(f.nightPalace) \(tTitle)" : "\(f.nightPalace) \(pName) · \(tTitle)"
+                                Text(nightHead)
                                     .font(Z.title(18))
-                                    .lineLimit(2).minimumScaleFactor(0.6)
                                     .foregroundColor(Z.text)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.62)
                                 Text(Topic.hint(f.nightPalace))
                                     .font(Z.body(13))
                                     .foregroundColor(Z.dim)
@@ -114,7 +120,6 @@ struct TodayTab: View {
             VStack(spacing: 18) {
                 Text(L("選擇日期", "Choose date", "Elegir fecha", "Scegli data"))
                     .font(Z.title(24))
-                    .lineLimit(2).minimumScaleFactor(0.6)
                     .foregroundColor(Z.text)
                 DatePicker("", selection: $date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
@@ -165,11 +170,12 @@ struct TodayTab: View {
                             .foregroundColor(Z.dim)
                         Text("\(Words.palace(row.palace)) · \(Palace.name(row.palace))")
                             .font(Z.title(20))
-                            .lineLimit(2).minimumScaleFactor(0.6)
                             .foregroundColor(Z.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
                     }
-                    Spacer()
-                    ReadingTag(reading: row.reading, big: true)
+                    Spacer(minLength: 6)
+                    ReadingTag(reading: row.reading, big: Lang.current == .zh)
                 }
                 CauseLine(reading: row.reading)
             }
@@ -264,8 +270,10 @@ struct ChartTab: View {
                                 .foregroundColor(Z.orange)
                             Text(Enneagram.name(type))
                                 .font(Z.title(32))
-                                .lineLimit(2).minimumScaleFactor(0.6)
                                 .foregroundColor(Z.text)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.55)
                             Text(Enneagram.tagline(type))
                                 .font(Z.body(15))
                                 .foregroundColor(Z.lime)
@@ -305,7 +313,6 @@ struct ChartTab: View {
 
                     Text(L("本命十二宮", "The twelve palaces", "Los doce palacios", "I dodici palazzi"))
                         .font(Z.title(20))
-                        .lineLimit(2).minimumScaleFactor(0.6)
                         .foregroundColor(Z.text)
 
                     ForEach(d.natalChart) { r in
@@ -338,7 +345,6 @@ private struct NameInputCard: View {
         ZCard(tag: L("對方的名字", "Their name", "Su nombre", "Il suo nome"), tagColor: Z.cyan, accent: Z.cyan) {
             TextField("", text: $text)
                 .font(Z.title(20))
-                .lineLimit(2).minimumScaleFactor(0.6)
                 .foregroundColor(.black)
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
@@ -498,7 +504,7 @@ private struct PalaceDictionaryCard: View {
                     HStack(alignment: .top, spacing: 10) {
                         TopicBadge(palace: p, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(Topic.title(p)).font(Z.title(15)).foregroundColor(Z.text).lineLimit(1).minimumScaleFactor(0.6)
+                            Text(Topic.title(p)).font(Z.title(15)).foregroundColor(Z.text)
                             Text(Palace.text(p)).font(Z.body(12)).foregroundColor(Z.dim)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -555,7 +561,6 @@ struct MeTab: View {
                             } label: {
                                 Text(l.title)
                                     .font(Z.title(16))
-                                    .lineLimit(2).minimumScaleFactor(0.6)
                                     .foregroundColor(store.lang == l ? .black : Z.text)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
@@ -575,7 +580,6 @@ struct MeTab: View {
                 } label: {
                     Text(L("進階設定", "Advanced", "Avanzado", "Avanzate") + (showAdvanced ? " ▲" : " ▼"))
                         .font(Z.title(14))
-                        .lineLimit(2).minimumScaleFactor(0.6)
                         .foregroundColor(Z.dim)
                 }
                 if showAdvanced {
@@ -618,7 +622,6 @@ struct MeTab: View {
                             .foregroundColor(Z.lime)
                         TextField("", text: $name)
                             .font(Z.title(26))
-                            .lineLimit(2).minimumScaleFactor(0.6)
                             .foregroundColor(Z.text)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
@@ -638,7 +641,6 @@ struct MeTab: View {
                             .foregroundColor(Z.orange)
                         Text(BirthDate(from: birth).display)
                             .font(Z.title(28))
-                            .lineLimit(2).minimumScaleFactor(0.6)
                             .foregroundColor(Z.text)
                         HazardStripes(color: Z.orange)
                             .frame(width: 120, height: 8)

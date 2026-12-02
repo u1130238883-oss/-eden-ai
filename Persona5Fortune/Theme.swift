@@ -206,7 +206,6 @@ struct ZCard<Content: View>: View {
             if let tag {
                 Text(tag)
                     .font(Z.title(13))
-                    .lineLimit(2).minimumScaleFactor(0.6)
                     .foregroundColor(.black)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
@@ -270,7 +269,6 @@ struct ZButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Z.title(19))
-            .lineLimit(2).minimumScaleFactor(0.6)
             .foregroundColor(.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
@@ -299,7 +297,8 @@ struct ZHeader: View {
             Text(title)
                 .font(Z.title(32))
                 .italic()
-                .lineLimit(2).minimumScaleFactor(0.55)
+                .lineLimit(2)
+                .minimumScaleFactor(0.65)
                 .foregroundColor(Z.text)
             HazardStripes()
                 .frame(width: 90, height: 8)
@@ -357,7 +356,10 @@ struct ZSegments<T: Hashable>: View {
                 } label: {
                     Text(item.1)
                         .font(Z.title(16))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                         .foregroundColor(selection == item.0 ? .black : Z.text)
+                        .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(selection == item.0 ? Z.lime : Z.panel2))

@@ -158,7 +158,6 @@ struct SetupView: View {
                     Text("Quidam")
                         .font(Z.title(44))
                         .italic()
-                        .lineLimit(2).minimumScaleFactor(0.6)
                         .foregroundColor(Z.text)
                     HazardStripes().frame(height: 10).clipShape(Capsule())
                     Text(L("只要輸入生日，就能看日運、流月、流年與大運。",
@@ -173,7 +172,6 @@ struct SetupView: View {
                 ZCard(tag: L("① 你的名字", "① Your name", "① Tu nombre", "① Il tuo nome")) {
                     TextField("", text: $name)
                         .font(Z.title(22))
-                        .lineLimit(2).minimumScaleFactor(0.6)
                         .foregroundColor(.black)
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))

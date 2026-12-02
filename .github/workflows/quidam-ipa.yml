@@ -12,9 +12,17 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "Missing Xcode 26"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -63,9 +71,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: quidam-ipa-2026-12-02
-          name: Quidam IPA（2026-12-02，排版修正：宮位文字不再被截斷成「…」）
+          tag_name: quidam-ipa-2026-12-02b
+          name: Quidam IPA（2026-12-02b，繁中維持單列排版並消除「…」截斷＋外文長標題縮放）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: dist/Quidam.ipa
-          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune）：排版修正——果／因宮位列改為上下兩行完整顯示、不再出現「12…」截斷，長標題（英／西／義文）自動縮放不再斷字；並保留修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11）。
+          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11）。
