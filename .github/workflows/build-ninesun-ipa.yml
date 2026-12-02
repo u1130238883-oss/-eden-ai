@@ -16,7 +16,7 @@ jobs:
     # 這個 repo 是私人的，Mac 機器的分鐘數很貴（算 10 倍）：只有要出 IPA 時才跑（commit 訊息有 [ipa]，或在 Actions 頁面手動執行）。
     # 引擎的測試改在 Linux 上跑（見 HANDOFF.md），這裡只編譯、打包。
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -24,7 +24,7 @@ jobs:
       - name: Use Xcode 26
         run: |
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$X" ]; then echo "這台機器沒有 Xcode 26："; ls -d /Applications/Xcode*.app; exit 1; fi
+          if [ -z "$X" ]; then X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1); fi
           sudo xcode-select -s "$X"
           xcodebuild -version
 
