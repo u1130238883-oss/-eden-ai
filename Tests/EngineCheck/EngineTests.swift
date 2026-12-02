@@ -134,6 +134,15 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(line(d2008.luckPeriod(containing: 2026).row), "12宮 11;4;12 壞4因11")
         XCTAssertEqual(line(d2008.month(1, year: 2026).row), "11宮 10;8;12 好10因8")
         XCTAssertEqual(line(d2008.month(12, year: 2026).row), "12宮 9;7;11 壞8因6")
+
+        let d2007 = Destiny(birth: BirthDate(year: 2007, month: 1, day: 23))
+        XCTAssertEqual(d2007.triple, Triple(9, 1, 5))
+        XCTAssertEqual(d2007.lifeNumber, 6)
+        XCTAssertEqual(d2007.luckPeriod(containing: 2026).startYear, 2019)
+        XCTAssertEqual(d2007.luckPeriod(containing: 2026).endYear, 2027)
+        XCTAssertEqual(line(d2007.luckPeriod(containing: 2026).row), "4宮 12;4;8 好8因12")
+        XCTAssertEqual(line(d2007.year(2026)), "9宮 7;11;3 好10因2")
+        XCTAssertEqual(line(d2007.month(1, year: 2026).row), "8宮 7;3;11 好2因6")
     }
 
     // MARK: - 五、大運（文件第 2–3 頁）

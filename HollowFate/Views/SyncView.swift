@@ -149,8 +149,7 @@ struct SyncResult: View {
 
             SectionHeader(index: "02", title: t("合盤十二宮", "The combined twelve palaces", "Los doce palacios combinados", "I dodici palazzi combinati"),
                           en: "CO-OP GRID", accent: Z.pink)
-            PalaceList(rows: syn.chart, lang: lang, highlightIndex: 0, accent: Z.pink,
-                       label: { i in i == 0 ? t.lifePalace : nil }) { _, r in
+            PalaceList(rows: syn.chart, lang: lang) { _, r in
                 onOpen(DetailItem(row: r, context: t("合盤", "Synastry", "Sinastría", "Sinastria")))
             }
         }
