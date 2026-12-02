@@ -567,26 +567,6 @@ struct MeTab: View {
                         .foregroundColor(Z.dim)
                 }
                 if showAdvanced {
-                    ZCard(tag: L("年錨", "Year anchor", "Anclaje anual", "Ancoraggio annuale"), accent: Z.panel2) {
-                        ForEach(YearAnchor.allCases, id: \.self) { a in
-                            Button {
-                                guard store.anchor != a else { return }
-                                Z.haptic(.light)
-                                store.anchor = a
-                            } label: {
-                                HStack(alignment: .top, spacing: 10) {
-                                    Image(systemName: store.anchor == a ? "largecircle.fill.circle" : "circle")
-                                        .foregroundColor(Z.lime)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(a.title).font(Z.title(15)).foregroundColor(Z.text)
-                                        Text(a.detail).font(Z.body(12)).foregroundColor(Z.dim)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
                     Button(L("清除全部資料", "Clear all data", "Borrar todos los datos", "Cancella tutti i dati")) { confirmReset = true }
                         .buttonStyle(ZButtonStyle(color: Z.orange))
                 }

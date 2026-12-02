@@ -63,9 +63,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: quidam-ipa-2026-12-01
-          name: Quidam IPA（2026-12-01 v1.1 build 5，深度 120Hz 紋理與分頁流暢度優化）
+          tag_name: quidam-ipa-2026-12-01b
+          name: Quidam IPA（2026-12-01b，修正流年／大運／月運底層年錨為 2017 起算）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: dist/Quidam.ipa
-          body: 未簽名 IPA（Quidam v1.1 build 5 / com.phantomthieves.fortune）：點陣/掃描線/警示條紋預拼大塊紋理（GPU quad 數減少約 500 倍）、合併 TVScreen 單一遮罩、清單列全面 Equatable 跳過無效重繪、保留底欄與分段按鈕原本彈性手感同時取消整頁 ScrollView 離屏縮放與透明疊層動畫、異步預熱震動馬達。
+          body: 未簽名 IPA（Quidam / com.phantomthieves.fortune）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11）。

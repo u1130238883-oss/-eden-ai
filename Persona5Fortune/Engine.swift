@@ -278,9 +278,9 @@ struct Destiny: Hashable {
     private let natalByPalace: [PalaceRow]
     private let cachedLuck10: [LuckPeriod]
 
-    init(birth: BirthDate, anchor: YearAnchor = .birthDerived) {
+    init(birth: BirthDate, anchor: YearAnchor = .fixed2017) {
         self.birth = birth
-        self.anchor = anchor
+        self.anchor = .fixed2017
         let t = birth.triple
         triple = t
         lifeNumber = t.lifeNumber
@@ -295,10 +295,7 @@ struct Destiny: Hashable {
 
         let firstEnd = birth.year + (8 - Num.mod(t.lifeNumber, 9))
         func rowIdx(_ y: Int) -> Int {
-            switch anchor {
-            case .fixed2017: return Num.mod(y - 2017, 12)
-            case .birthDerived: return Num.mod(y - birth.year + 1, 12)
-            }
+            Num.mod(y - 2017, 12)
         }
         var periods = [LuckPeriod(startYear: birth.year, endYear: firstEnd, row: chart[rowIdx(birth.year)])]
         var start = firstEnd + 1
@@ -310,10 +307,7 @@ struct Destiny: Hashable {
     }
 
     func rowIndex(forYear y: Int) -> Int {
-        switch anchor {
-        case .fixed2017: return Num.mod(y - 2017, 12)
-        case .birthDerived: return Num.mod(y - birth.year + 1, 12)
-        }
+        Num.mod(y - 2017, 12)
     }
 
     /// 流年

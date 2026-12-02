@@ -16,7 +16,7 @@ final class Store: ObservableObject {
         }
     }
     @Published var others: [Person] = [] { didSet { save() } }
-    @Published var anchor: YearAnchor = .birthDerived {
+    @Published var anchor: YearAnchor = .fixed2017 {
         didSet {
             rebuildDestiny()
             save()
@@ -41,9 +41,8 @@ final class Store: ObservableObject {
         if let d = defaults.data(forKey: "others"), let list = try? JSONDecoder().decode([Person].self, from: d) {
             others = list
         }
-        if let raw = defaults.string(forKey: "anchor"), let a = YearAnchor(rawValue: raw) {
-            anchor = a
-        }
+        anchor = .fixed2017
+        defaults.set(YearAnchor.fixed2017.rawValue, forKey: "anchor")
         let l = defaults.string(forKey: "lang").flatMap(Lang.init(rawValue:)) ?? Lang.systemDefault
         Lang.current = l
         lang = l
@@ -55,7 +54,7 @@ final class Store: ObservableObject {
             destiny = nil
             return
         }
-        destiny = Destiny(birth: owner.birth, anchor: anchor)
+        destiny = Destiny(birth: owner.birth, anchor: .fixed2017)
     }
 
     var displayName: String {
@@ -72,7 +71,7 @@ final class Store: ObservableObject {
     func reset() {
         owner = nil
         others = []
-        anchor = .birthDerived
+        anchor = .fixed2017
     }
 
     private func save() {
