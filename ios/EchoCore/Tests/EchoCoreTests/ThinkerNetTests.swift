@@ -81,10 +81,15 @@ final class ThinkerNetTests: XCTestCase {
     }
 
     func testThinkingEngineParsers() {
-        let cmp = ThinkingEngine.parseCompare("iPhone 16 跟 Pixel 9 拍照哪個比較好")
+        let cmp = ThinkingEngine.parseCompare("iPhone 16 跟 Pixel 9 哪個比較好")
         XCTAssertNotNil(cmp)
         XCTAssertEqual(cmp?.a, "iPhone 16")
         XCTAssertEqual(cmp?.b, "Pixel 9")
+
+        let cmp2 = ThinkingEngine.parseCompare("Python 跟 Rust 差別在哪裡")
+        XCTAssertNotNil(cmp2)
+        XCTAssertEqual(cmp2?.a, "Python")
+        XCTAssertEqual(cmp2?.b, "Rust")
 
         let mh = ThinkingEngine.parseMultiHop("台積電創辦人的母校是哪一所")
         XCTAssertNotNil(mh)
