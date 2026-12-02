@@ -104,22 +104,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Picker(t("流年錨定", "Annual anchor",
-    "Anclaje anual",
-    "Ancoraggio annuale"), selection: $state.yearAnchor) {
-                        ForEach(YearAnchor.allCases, id: \.self) {
-                            Text($0.title(state.lang)).tag($0)
-                        }
-                    }
-                } header: {
-                    Text(t("流年", "Annual luck",
-    "Suerte anual",
-    "Sorte annuale"))
-                } footer: {
-                    Text(state.yearAnchor.detail(state.lang))
-                }
-
-                Section {
                     Button(t("清除全部資料", "Erase all data",
     "Borrar todos los datos",
     "Cancella tutti i dati"), role: .destructive) {

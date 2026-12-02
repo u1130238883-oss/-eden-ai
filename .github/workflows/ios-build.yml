@@ -129,6 +129,16 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: 發佈 Release IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ninetwelve-ipa-2026-12-01
+          name: Nine & Twelve 四語解鎖版 IPA（2026-12-01，修正流年／大運／月運底層年錨為 2017 起算）
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: "nine&twelve.ipa"
+          body: 未簽名 IPA（Nine & Twelve 四語解鎖版 / com.ninetwelve.fortune.free）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。
+
       # 在模擬器上把每一頁截圖，推到 screenshots 分支（[skip ci] 不會再觸發建置）。
       # 只給開發時檢查畫面用；失敗也不影響上面的 IPA。
       - name: 自動截圖

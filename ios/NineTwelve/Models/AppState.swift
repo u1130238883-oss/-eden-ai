@@ -31,7 +31,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    @Published var yearAnchor: YearAnchor = .birthDerived {
+    @Published var yearAnchor: YearAnchor = .fixed2017 {
         didSet { UserDefaults.standard.set(yearAnchor.rawValue, forKey: Key.anchor) }
     }
 
@@ -49,9 +49,8 @@ final class AppState: ObservableObject {
         } else {
             lang = Lang.detect()
         }
-        if let raw = d.string(forKey: Key.anchor), let a = YearAnchor(rawValue: raw) {
-            yearAnchor = a
-        }
+        yearAnchor = .fixed2017
+        d.set(YearAnchor.fixed2017.rawValue, forKey: Key.anchor)
         #if DEBUG
         // 自動截圖用：帶 -uiDemo YES 啟動時放一筆示範資料（只在 Debug 版）
         if d.bool(forKey: "uiDemo"), owner == nil {
@@ -64,7 +63,7 @@ final class AppState: ObservableObject {
 
     /// 本人的推算引擎。
     var destiny: Destiny? {
-        owner.map { $0.destiny(anchor: yearAnchor) }
+        owner.map { $0.destiny(anchor: .fixed2017) }
     }
 
     func addOther(_ p: Profile) {

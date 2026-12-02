@@ -95,7 +95,7 @@ data class DayFortune(
 /** 一個人的完整命盤與各種運勢推算。 */
 class Destiny(
     val birth: BirthDate,
-    val anchor: YearAnchor = YearAnchor.BIRTH_DERIVED,
+    val anchor: YearAnchor = YearAnchor.FIXED_2017,
 ) {
     /** 本命三柱。 */
     val triple: Triple = birth.triple
@@ -108,15 +108,9 @@ class Destiny(
 
     // ── 流年 ──
 
-    /** 某一年落在本命盤的第幾列（0..11）。年份以 12 年為週期循環。 */
+    /** 某一年落在本命盤的第幾列（0..11）。首列固定對應 2017 年，以 12 年為週期循環。 */
     fun rowIndex(year: Int): Int {
-        val offset = when (anchor) {
-            // 出生年 → 第 1 列（索引 1），亦即命宮列對應出生年 + 11
-            YearAnchor.BIRTH_DERIVED -> year - birth.year + 1
-            // 2017 → 第 0 列
-            YearAnchor.FIXED_2017 -> year - 2017
-        }
-        val m = offset % 12
+        val m = (year - 2017) % 12
         return if (m < 0) m + 12 else m
     }
 

@@ -116,20 +116,16 @@ def natal_chart(triple):
 class Destiny:
     """一個人的整張盤。anchor 為 'birth' 或 'fixed2017'。"""
 
-    def __init__(self, year, month, day, anchor="birth"):
+    def __init__(self, year, month, day, anchor="fixed2017"):
         self.birth = (year, month, day)
-        self.anchor = anchor
+        self.anchor = "fixed2017"
         self.triple = natal_triple(year, month, day)
         self.life_number = life_number(self.triple)
         self.natal_chart = natal_chart(self.triple)
 
-    # 流年
+    # 流年（首列固定對應 2017 年，十二年一輪）
     def row_index(self, year):
-        if self.anchor == "fixed2017":
-            offset = year - 2017
-        else:
-            offset = year - self.birth[0] + 1
-        return offset % 12
+        return (year - 2017) % 12
 
     def year_row(self, year):
         return self.natal_chart[self.row_index(year)]
