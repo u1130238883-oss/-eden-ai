@@ -119,9 +119,9 @@ public struct Destiny: Equatable, Sendable {
     /// 本命十二宮盤。首列為命宮，宮位逆序，末列即本命三柱。
     public let natalChart: [PalaceRow]
 
-    public init(birth: BirthDate, anchor: YearAnchor = .birthDerived) {
+    public init(birth: BirthDate, anchor: YearAnchor = .fixed2017) {
         self.birth = birth
-        self.anchor = anchor
+        self.anchor = .fixed2017
         let t = birth.triple
         self.triple = t
         self.lifeNumber = t.lifeNumber
@@ -130,17 +130,9 @@ public struct Destiny: Equatable, Sendable {
 
     // MARK: - 流年
 
-    /// 某一年落在本命盤的第幾列（0...11）。年份以 12 年為週期循環。
+    /// 某一年落在本命盤的第幾列（0...11）。首列固定對應 2017 年，以 12 年為週期循環。
     public func rowIndex(forYear year: Int) -> Int {
-        let offset: Int
-        switch anchor {
-        case .birthDerived:
-            // 出生年 → 第 1 列（索引 1），亦即命宮列對應出生年 + 11
-            offset = year - birth.year + 1
-        case .fixed2017:
-            // 2017 → 第 0 列
-            offset = year - 2017
-        }
+        let offset = year - 2017
         let m = offset % 12
         return m < 0 ? m + 12 : m
     }

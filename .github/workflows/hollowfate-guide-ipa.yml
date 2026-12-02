@@ -85,10 +85,10 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: hollowfate-guide-ipa-2026-11-30b
-          name: Guide (HollowFate) IPA（2026-11-30b，3宮加接觸、11宮加社會、刪大運被影響）
+          tag_name: hollowfate-guide-ipa-2026-12-01
+          name: Guide (HollowFate) IPA（2026-12-01，修正流年／大運／月運底層年錨為 2017 起算）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: HollowFate.ipa
           body: |
-            未簽名 IPA（Guide / com.miro.hollowfate），已刪掉大運「被影響」並於第 11 宮加入「社會」。請用 Sideloadly / AltStore / 愛思助手 / TrollStore 等工具以 Apple ID 簽名安裝。
+            未簽名 IPA（Guide / com.miro.hollowfate）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11）。請用 Sideloadly / AltStore / 愛思助手 / TrollStore 等工具以 Apple ID 簽名安裝。

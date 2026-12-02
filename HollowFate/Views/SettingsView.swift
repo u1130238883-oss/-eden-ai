@@ -48,19 +48,6 @@ struct SettingsView: View {
             }
             .zPanel(Z.cyan)
 
-            // 流年錨定
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(index: "03", title: t("流年錨定", "Annual anchor", "Anclaje anual", "Ancoraggio annuale"), en: "ANNUAL ANCHOR", accent: Z.yellow)
-                ForEach(YearAnchor.allCases, id: \.self) { a in
-                    choice(a.title(lang), on: a == state.yearAnchor, color: Z.yellow) { state.yearAnchor = a }
-                }
-                Text(state.yearAnchor.detail(lang))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Z.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .zPanel(Z.yellow)
-
             // 十二宮含義
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(index: "", title: t("十二宮含義", "Meanings of the twelve palaces", "Significados de los doce palacios", "Significati dei dodici palazzi"),
@@ -78,7 +65,7 @@ struct SettingsView: View {
 
             // 清除
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(index: "04", title: t("資料", "Data", "Datos", "Dati"), en: "STORAGE", accent: Z.pink)
+                SectionHeader(index: "03", title: t("資料", "Data", "Datos", "Dati"), en: "STORAGE", accent: Z.pink)
                 Button {
                     Haptics.tap()
                     confirmReset = true

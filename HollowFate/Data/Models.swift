@@ -44,7 +44,7 @@ final class AppState: ObservableObject {
 
     @Published var owner: Profile? { didSet { save(owner, to: Key.owner) } }
     @Published var lang: Lang = .zh { didSet { UserDefaults.standard.set(lang.rawValue, forKey: Key.lang) } }
-    @Published var yearAnchor: YearAnchor = .birthDerived {
+    @Published var yearAnchor: YearAnchor = .fixed2017 {
         didSet { UserDefaults.standard.set(yearAnchor.rawValue, forKey: Key.anchor) }
     }
 
@@ -60,12 +60,11 @@ final class AppState: ObservableObject {
         } else {
             lang = Lang.detect()
         }
-        if let raw = d.string(forKey: Key.anchor), let a = YearAnchor(rawValue: raw) {
-            yearAnchor = a
-        }
+        yearAnchor = .fixed2017
+        d.set(YearAnchor.fixed2017.rawValue, forKey: Key.anchor)
     }
 
-    var destiny: Destiny? { owner.map { $0.destiny(anchor: yearAnchor) } }
+    var destiny: Destiny? { owner.map { $0.destiny(anchor: .fixed2017) } }
 
     func reset() {
         owner = nil
