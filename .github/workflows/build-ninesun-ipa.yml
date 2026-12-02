@@ -16,7 +16,7 @@ jobs:
     # 這個 repo 是私人的，Mac 機器的分鐘數很貴（算 10 倍）：只有要出 IPA 時才跑（commit 訊息有 [ipa]，或在 Actions 頁面手動執行）。
     # 引擎的測試改在 Linux 上跑（見 HANDOFF.md），這裡只編譯、打包。
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ipa]')
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +37,11 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/ios/Frameworks"
           cp -R build-apple/llama.xcframework "$GITHUB_WORKSPACE/ios/Frameworks/"
           ls "$GITHUB_WORKSPACE/ios/Frameworks/llama.xcframework"
+
+      - name: Verify ThinkerNet & NineTwelve Swift tests
+        working-directory: ios/EchoCore
+        run: |
+          swift test --filter "ThinkerNetTests|EchoCoreTests/testNineTwelve"
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -68,8 +73,10 @@ jobs:
         run: |
           rm -rf Payload && mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/NineSun.app Payload/
-          ls -la Payload/NineSun.app | head -30
+          ls -la Payload/NineSun.app | head -35
           test -f Payload/NineSun.app/ninesun.bin
+          test -f Payload/NineSun.app/thinker.bin
+          test -f Payload/NineSun.app/thinker.json
           test -f Payload/NineSun.app/NineSun
           # 大腦的 llama.cpp 要真的包進去，不然一打開就閃退
           test -d Payload/NineSun.app/Frameworks/llama.framework

@@ -107,7 +107,7 @@ public enum WebAgent {
         var lines: [String] = []
         for l in text.components(separatedBy: "\n") {
             let t = l.trimmingCharacters(in: .whitespaces)
-            if t == "📌 回答" || t.hasPrefix("💬") || t.hasPrefix("來源：") || t.hasPrefix("📒") { continue }
+            if t == "📌 回答" || t.hasPrefix("💬") || t.hasPrefix("來源：") || t.hasPrefix("📒") || t.hasPrefix("🧠") { continue }
             lines.append(l)
         }
         return lines.joined(separator: "\n").replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
@@ -224,9 +224,25 @@ public enum WebAgent {
         // 使用者給了網址：直接讀那個網頁
         if facts == nil, let url = firstURL(question), url.count >= question.count - 2 { return await readLink(url, lang: L) }
         let fortune = facts != nil
+        let thinkPlan = (L == .zh && !fortune && !briefOnly) ? ThinkerNet.shared?.strategy(question) : nil
         // 「台北101比玉山高多少」：拆成兩個小問題分別查，再換算、相減（查不到兩個數字就照一般的方法查）
-        if L == .zh, !fortune, let ms = MultiStep.parse(question), let r = await MultiStep.solve(ms, lang: L, progress: progress) {
+        if L == .zh, !fortune, !briefOnly, let ms = MultiStep.parse(question), let r = await MultiStep.solve(ms, lang: L, progress: progress) {
             return r
+        }
+        // 深度思考引擎：多步驟跳躍推理 / 質化多面向比較 / 事實與謠言查證
+        if L == .zh, !fortune, !briefOnly, ThinkerNet.shared != nil {
+            if let mh = ThinkingEngine.parseMultiHop(question),
+               let r = await ThinkingEngine.solveMultiHop(mh, original: question, lang: L, progress: progress) {
+                return r
+            }
+            if let cp = ThinkingEngine.parseCompare(question),
+               let r = await ThinkingEngine.solveComparison(cp, original: question, lang: L, progress: progress) {
+                return r
+            }
+            if let tp = thinkPlan, tp.mode == .factCheck, tp.p >= 0.65,
+               let r = await ThinkingEngine.solveFactCheck(question, lang: L, progress: progress) {
+                return r
+            }
         }
         let t0 = Date()
         var clock: [(String, Date)] = []
@@ -240,13 +256,15 @@ public enum WebAgent {
         // ① 先想清楚要什麼樣的答案（數字、名單、原因、做法……），照這個決定怎麼查、怎麼挑
         let fr = zh && !fortune ? Understanding.withRecency(Understanding.frame(question), question: question) : nil
         // 讓使用者看到思考的步驟（不會覺得卡住）
-        progress?("① 先想清楚你要的是什麼" + (fr.map { "：" + $0.restated } ?? "…"))
+        let stratTag = thinkPlan.map { $0.p >= 0.60 ? "（\($0.mode.labelZh)）" : "" } ?? ""
+        progress?("① 先想清楚你要的是什麼\(stratTag)" + (fr.map { "：" + $0.restated } ?? "…"))
 
         // 維基百科的開頭摘要（作品再加劇情那一節）：問「X 是什麼」「X 在講什麼」、或只丟一個名字時先去拿。
         // 拿到了就直接整理成回答（一兩秒，不用等搜尋引擎、也不怕被搜尋引擎擋）；拿不到再照一般的方法查
         let briefWork = zh && !fortune && (Understanding.workTitle(question) != nil || EchoEngine.namedWork(question))
+        let complexThink = thinkPlan.map { $0.p >= 0.65 && [.factCheck, .multiHop, .compareChoice, .recentNews].contains($0.mode) } ?? false
         let briefTerm: String? = {
-            guard zh, !fortune, let fr else { return nil }
+            guard zh, !fortune, !complexThink, let fr else { return nil }
             if let t = Understanding.workTitle(question) { return t }
             // 只在「X 是什麼」「X 是誰」「X 在講什麼」、或只丟一個作品名時用；問作者、年份、名單的照原本的方法查
             if EchoEngine.bareTitle(Understanding.clean(question)) || fr.want == .definition || plan.kind == .person {
@@ -684,9 +702,23 @@ public enum WebAgent {
             var s = judge(ev(pages), snips)
             clock.append(("思考", Date()))
             firstRoundOK = s.ok
-            if !s.ok, !fr.retry.isEmpty {
-                progress?("④ 第一輪沒找到清楚的答案，換個查法再查一次…")
-                let retryQs = Array(Cite.distinct(fr.retry).filter { r in !jobs.contains { Cite.similar($0.q, r) } }.prefix(2))
+            let weakEvidence: Bool = {
+                guard let evs = ThinkerNet.shared?.verifyEvidence(question: question, sentence: String(s.text.prefix(140))) else { return false }
+                return (evs.label == "noise_fluff" && evs.noise >= 0.65) || (evs.label == "off_topic" && evs.offTopic >= 0.65)
+            }()
+            var candidateRetries = fr.retry
+            if candidateRetries.isEmpty, let tp = thinkPlan {
+                switch tp.mode {
+                case .factCheck: candidateRetries.append("\(plan.core) 事實查核 科學根據")
+                case .deepWhy: candidateRetries.append("\(plan.core) 原因 原理 機制")
+                case .compareChoice: candidateRetries.append("\(plan.core) 比較 優缺點")
+                case .recentNews: candidateRetries.append("\(plan.core) 最新 2026")
+                default: break
+                }
+            }
+            let retryQs = Array(Cite.distinct(candidateRetries).filter { r in !jobs.contains { Cite.similar($0.q, r) } }.prefix(2))
+            if (!s.ok || weakEvidence), !retryQs.isEmpty {
+                progress?("④ 第一輪證據不夠直接，換個角度再查證一次…")
                 let got = await withTaskGroup(of: WebSearch.Answer?.self) { g -> [WebSearch.Answer] in
                     for q in retryQs { g.addTask { await within(8) { await WebSearch.search(q, lang: L, news: false, light: true) } ?? nil } }
                     var out: [WebSearch.Answer] = []
@@ -978,6 +1010,18 @@ public enum WebAgent {
                 t += "\n（資料來源不多，重要的事建議再確認。）"
             }
             _ = (brainNote, checkNote, learnedNotes, gaps, trustedHosts, asker)
+            // 精簡版「思考與跨來源比對」摘要（1 行不干擾主答案，讓使用者看得到推演與查證脈絡）
+            if !fortune && !briefOnly && ThinkerNet.shared != nil && (!sources.isEmpty || pagesRead > 0) {
+                let stAudit = ThinkingEngine.auditStance(question: question, evidence: Array(ranked.prefix(6).map { ($0.text, $0.host) }))
+                var traceParts: [String] = []
+                if let tp = thinkPlan, tp.p >= 0.55 { traceParts.append(tp.mode.labelZh) }
+                traceParts.append("查訪 \(max(sources.count, 1)) 個來源" + (pagesRead > 0 ? "（詳讀 \(pagesRead) 頁）" : ""))
+                if !firstRoundOK { traceParts.append("二次補強查證") }
+                if stAudit.agreeCount > 0 { traceParts.append("\(stAudit.agreeCount) 組跨站印證") }
+                else if stAudit.conflictCount > 0 { traceParts.append("偵測到觀點分歧") }
+                else if stAudit.complementCount > 0 { traceParts.append("多方重點互補") }
+                t += "\n🧠 思考過程：" + traceParts.joined(separator: " → ") + "。"
+            }
             // 來源清單：只列真的引用到的網站
             let cited = SelfTuning.hosts(in: t)
             t += "\n來源：" + (cited.isEmpty ? Array(sources.prefix(3)) : cited).joined(separator: "、")

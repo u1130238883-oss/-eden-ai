@@ -1,0 +1,42 @@
+{
+  "format": "think-f16-v1",
+  "enc": 512,
+  "strategy": {
+    "labels": [
+      "calc_compare",
+      "compare_choice",
+      "deep_why",
+      "define_concept",
+      "direct_fact",
+      "fact_check",
+      "how_to",
+      "list_enum",
+      "multi_hop",
+      "recent_news"
+    ],
+    "buckets": 8192,
+    "hidden": 128,
+    "max_n": 3
+  },
+  "evidence": {
+    "labels": [
+      "direct_answer",
+      "noise_fluff",
+      "off_topic",
+      "supporting"
+    ],
+    "sem_dim": 2048,
+    "lex_dim": 24,
+    "hidden": 192
+  },
+  "stance": {
+    "labels": [
+      "agree",
+      "complement",
+      "conflict"
+    ],
+    "sem_dim": 2048,
+    "lex_dim": 16,
+    "hidden": 192
+  }
+}

@@ -114,7 +114,7 @@ public struct Destiny {
 
     public var type: Int { NT.r9(lifeNumber) }
 
-    func rowIndex(_ y: Int) -> Int { NT.mod(y - birth.year + 1, 12) }
+    func rowIndex(_ y: Int) -> Int { NT.mod(y - 2017, 12) }
 
     /// 流年
     public func year(_ y: Int) -> NTRow { natal[rowIndex(y)] }

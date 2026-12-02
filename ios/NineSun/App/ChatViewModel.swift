@@ -157,6 +157,8 @@ final class ChatViewModel: ObservableObject {
                 MeaningMatch.shared = try? MeaningMatch(bundle: .main)
                 // 情緒與潛台詞理解：沒出現關鍵字的委屈、疲憊、焦慮、成就感等自然表達（要用上面的閱讀模型）
                 AffectNet.shared = try? AffectNet(bundle: .main)
+                // 思考與推理大腦：問題拆解策略、網頁證據品質檢驗、跨網站說法一致／矛盾比對（要用上面的閱讀模型）
+                ThinkerNet.shared = try? ThinkerNet(bundle: .main)
                 let core = try PalaceCore(bundle: .main)
                 if let d = try? Data(contentsOf: Self.coreURL), let s = try? JSONDecoder().decode(PalaceCore.Snapshot.self, from: d) {
                     core.restore(s)

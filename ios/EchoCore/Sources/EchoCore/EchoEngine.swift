@@ -560,6 +560,7 @@ public final class EchoEngine {
         let asksMethod = text.range(of: "怎麼辦|建議|該怎麼|要怎麼|有什麼方法|有什麼辦法|怎麼做|怎麼處理|要注意|怎麼面對|如何面對|怎麼克服|怎麼走出|怎麼改善|怎麼調適|怎麼放下", options: .regularExpression) != nil
         if context.language == .zh, r.webQuery != nil || r.turn.source == .neural, (4...40).contains(text.count),
            EchoEngine.explicitSearch(text) == nil, !EchoEngine.explicitFortune(text), !Commonsense.talksFeelings(text),
+           !EchoEngine.thinkerNeedsWeb(text),
            // 擔心別人：只有毛孩、小孩的症狀（「狗狗拉肚子」）直接給做法；家人住院、開刀這種大事先陪他聊
            !(moodChatBefore && !EchoEngine.isQuestion(text) && !asksMethod),
            !moodReply || Affect.detect(text) == .sick || asksMethod
@@ -1265,6 +1266,12 @@ public final class EchoEngine {
         if L == .zh, let a = Everyday.answer(text, now: ctx.now) { return done(a, .tool) }
         if L == .zh, let a = EchoEngine.aboutMe(text, now: ctx.now) { return done(a, .knowledge) }
         if L == .zh, let a = Commonsense.react(text) { return done(a, .neural) }
+        // 多步驟跳躍推理、量化比較計算、最新即時動態：靜態單跳舊資料答不準，直接交給聯網思考引擎
+        if L == .zh, EchoEngine.thinkerPreemptsStaticKB(text) {
+            lastWebQuery = text
+            lastWebTurn = history.count
+            return done(Loc.s("webAsk", .zh), .tool, web: text)
+        }
         // 作品的作者、常見的清單（八大行星、四大名著）、一類作品（有名的西方文學作品）：自己知道的就直接回答
         if L == .zh, let a = Library.detailed(text) {
             lastWebQuery = EchoEngine.searchQuery(text)
@@ -2664,6 +2671,36 @@ public final class EchoEngine {
         guard let top = Intent.shared?.top(t), top.p >= 0.80 else { return false }
         let webIntents: Set<String> = ["define", "items", "content", "reason", "compare", "recommend", "howto", "quantity", "person", "place", "time"]
         return webIntents.contains(top.label)
+    }
+
+    /// 多步驟跳躍推理、量化比較計算、最新即時動態：必須略過單跳靜態條目直接上網多步推理
+    static func thinkerPreemptsStaticKB(_ raw: String) -> Bool {
+        guard let thinker = ThinkerNet.shared else { return false }
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count >= 5, !fortuneAsk(t), !selfFeeling(t), !addressedToMe(t), !Companion.isSmallTalk(t) else { return false }
+        let personal = ["我覺得", "我好", "我很", "我最近", "我今天", "我的", "我昨天", "我男朋友", "我女朋友", "我老公", "我老婆"]
+        if personal.contains(where: { t.hasPrefix($0) }) { return false }
+        if MultiStep.parse(t) != nil || ThinkingEngine.parseMultiHop(t) != nil {
+            return true
+        }
+        if let tp = thinker.strategy(t), tp.p >= 0.78, [.multiHop, .calcCompare, .recentNews].contains(tp.mode) {
+            return true
+        }
+        return false
+    }
+
+    /// 需要上網多方查證與思考推演的複雜問題（多步驟跳躍、比較、事實查證、即時新聞），不要用靜態模糊語意改寫帶過
+    static func thinkerNeedsWeb(_ raw: String) -> Bool {
+        guard let thinker = ThinkerNet.shared else { return false }
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count >= 5, !fortuneAsk(t), !selfFeeling(t), !addressedToMe(t), !Companion.isSmallTalk(t) else { return false }
+        let personal = ["我覺得", "我好", "我很", "我最近", "我今天", "我的", "我昨天", "我男朋友", "我女朋友", "我老公", "我老婆"]
+        if personal.contains(where: { t.hasPrefix($0) }) { return false }
+        if MultiStep.parse(t) != nil || ThinkingEngine.parseMultiHop(t) != nil || ThinkingEngine.parseCompare(t) != nil {
+            return true
+        }
+        guard let tp = thinker.strategy(t), tp.p >= 0.72 else { return false }
+        return [.multiHop, .calcCompare, .compareChoice, .factCheck, .recentNews].contains(tp.mode)
     }
 
     /// 把口語問句整理成搜尋關鍵字

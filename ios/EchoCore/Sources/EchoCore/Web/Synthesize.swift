@@ -311,6 +311,24 @@ public enum Synthesize {
                 }
             }
         }
+        // 用思考模型（ThinkerNet EvidenceHead）檢驗前 32 句候選：
+        // 拉高「直接回答」，大幅壓低／剔除廣告廢話、SEO 空話與離題內容
+        if let thinker = ThinkerNet.shared, !scored.isEmpty {
+            let limit = min(32, scored.count)
+            var keepMask = [Bool](repeating: true, count: scored.count)
+            for i in 0..<limit {
+                if let ev = thinker.verifyEvidence(question: question, sentence: scored[i].0.text) {
+                    if (ev.label == "noise_fluff" && ev.noise >= 0.68) || (ev.label == "off_topic" && ev.offTopic >= 0.68) {
+                        keepMask[i] = false
+                    } else {
+                        scored[i].1 += Double(ev.direct * 4.2 + ev.supporting * 1.1 - ev.noise * 3.0 - ev.offTopic * 3.0)
+                    }
+                }
+            }
+            let kept = scored.enumerated().compactMap { keepMask[$0.offset] ? $0.element : nil }
+            if !kept.isEmpty { scored = kept }
+            scored.sort { $0.1 > $1.1 }
+        }
         var pts: [Point] = []
         // 同一個重點的不同寫法各有幾個網站這樣寫：最後用最多網站寫的那個版本
         // （一個網站把 GDP 寫成「國民生產毛額」，三個網站寫「國內生產毛額」→ 用三個網站的）
@@ -515,6 +533,14 @@ public enum Synthesize {
             let rest = (shape == .reason || shape == .definition) ? Array(chosen.dropFirst()) : chosen
             t += rest.enumerated().map { line($0.offset, $0.element) }.joined(separator: "\n")
             if rest.isEmpty { t = t.replacingOccurrences(of: "\n\n其他原因：\n", with: "").replacingOccurrences(of: "\n\n重點：\n", with: "") }
+        }
+        let stancePairs: [(text: String, host: String)] = pts.prefix(6).compactMap { p in
+            guard let h = p.hosts.first else { return nil }
+            return (p.text, h)
+        }
+        let audit = ThinkingEngine.auditStance(question: question, evidence: stancePairs)
+        if let cp = audit.conflictPair {
+            t += "\n⚠️ 不同來源說法有分歧：也有資料提到「\(cp.b)」（\(cp.hostB)），建議進一步核對。"
         }
         t += "\n（參考：" + allHosts.prefix(4).joined(separator: "、") + "）"
         return t

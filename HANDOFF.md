@@ -1192,3 +1192,15 @@ heldout4 的追問也找到一個這一輪新加的錯：追問如果剛好用�
 - **`meaning.bin` 誠實留優決策**：
   - 本輪在 `ai/meaning/train_v2.py` 加入 `--m-noise` 與軌跡內 `--swa-last`，新增 `natural23.tsv`（補齊全部 243 個零口語條目，+486 句）與 `not_crisis_train5.txt`（239 句非輕生反例），跨代 9 教師集成在開發集達 `144/185 (77.8%)`、`score=220.2`、`20/20` 危機 `0 FP`。
   - 但單一學生 `v4_c3` 在嚴格單次盲測 `heldout4`（`77/97 = 79.4%`、4 題真錯、OOD 2 題真誤答）低於 Round 31 冠軍（`83/97 = 85.6%`、`74/74` 實質精確、`0/18` 真 OOD 誤答），故遵守「絕不倒退」原則**保留 Round 31 冠軍 `meaning.bin`（18.54 MB）**，並保留 `train_v2.py`、`natural23.tsv`、`not_crisis_train5.txt` 供下一輪無雜訊子句的乾淨訓練使用。
+
+---
+
+### Round 33（2026-12-02）— 全新三頭神經思考與跨站查證大腦 (`thinker.bin`) ＋ 算命流年固定 2017 年錨修正
+- **全新三頭神經推理大腦 `thinker.bin`（`think-f16-v1`, 4.01 MB float16, 2,005,585 params）**：
+  - `ai/thinker/features.py`、`gen.py`、`gen_v2.py`、`train.py`、`natural_reasoning.py`：純 NumPy 手寫前向／反向傳播（數值梯度誤差 `2.99e-08`），以共用凍結閱讀骨幹 `reader.bin`（512 維）搭配 5 教師集成 → Gen-1 蒸餾 → Gen-2 超級集成蒸餾＋SWA 訓練三顆子網路，實體嚴格互斥（train / dev / heldout 零重疊）：
+    - **`StrategyHead`（10 類思考策略，B=8192, H=128）**：`G1_a60`；單次盲測 `HELDOUT` **`100.00%` (600/600)**、`HARD_HELDOUT` **`91.00%` (91/100)**。
+    - **`EvidenceHead`（4 類網頁證據檢驗，2048 跨語意＋24 維詞彙／主詞核心／題型配對特徵，H=192）**：`G2_a70`（`HARD_DEV` 由 V1 的 `66.67%` 躍升至 `91.67%`）；單次盲測 `HELDOUT` **`89.62%` (717/800)**、`HARD_HELDOUT` **`68.33%` (41/60)**。
+    - **`StanceHead`（3 類跨站立場比對，100% 順序對稱，2048 跨語意＋16 維含年份對照特徵，H=192）**：`T5_hs`；單次盲測 `HELDOUT` **`99.00%` (594/600)**、`HARD_HELDOUT` **`73.33%` (44/60)**。
+  - 新增 `ios/EchoCore/Sources/EchoCore/ThinkerNet.swift`（與 Python 1-to-1 特徵與推論對齊）、`ios/EchoCore/Sources/EchoCore/Web/ThinkingEngine.swift`（多跳推理、A vs B 比較、跨站事實查證與立場審計）及 `ios/EchoCore/Tests/EchoCoreTests/ThinkerNetTests.swift`，串接進 `WebAgent.swift`、`Synthesize.swift`、`EchoEngine.swift` 與 `ChatViewModel.swift`。
+- **九宮十二宮底層流年／大運／月運修正**：
+  - `ios/EchoCore/Sources/EchoCore/NineTwelve.swift` 同步修正流年／大運／月運為固定 2017 年錨（2008/6/20 生人 2026 流年為 12 宮壞 4 因 11、2007/1/23 大運 4 宮好 8 因 12、2026/1 月運 8 宮好 4 因 12），並補入 `EchoCoreTests.swift` 斷言與 CI 驗證步驟。

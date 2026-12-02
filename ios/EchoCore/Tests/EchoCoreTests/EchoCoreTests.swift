@@ -100,6 +100,10 @@ final class EchoCoreTests: XCTestCase {
         XCTAssertEqual(d.triggeredByNatal(2).map(\.text), ["8宮壞9因2"])
         XCTAssertEqual(d.triggeredByNatal(7).map(\.text), ["3宮壞12因7", "12宮正11因7", "9宮好12因7", "6宮正5因7"])
         XCTAssertTrue(d.triggeredByNatal(1).isEmpty)
+
+        let d2008 = Destiny(BirthDay(year: 2008, month: 6, day: 20))
+        XCTAssertEqual(d2008.year(2026).text, "12宮壞4因11")
+        XCTAssertEqual(d2008.month(1, year: 2026).text, "11宮好10因8")
     }
 
     func testFortuneRouterFrames() {
