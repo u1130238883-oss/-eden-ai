@@ -91,26 +91,32 @@ struct CauseLine: View, Equatable {
     var dark = false
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             part(Words.effect, reading.result)
             Text("←")
-                .font(.system(size: 11, weight: .black, design: .rounded))
+                .font(.system(size: 12, weight: .black, design: .rounded))
                 .foregroundColor(dark ? .black : Z.dim)
             part(Words.cause, reading.cause)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 
     private func part(_ label: String, _ p: Int) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             Text(label)
-                .font(Z.title(11))
+                .font(Z.title(12))
                 .foregroundColor(dark ? Z.lime : .black)
-                .padding(.horizontal, 3)
-                .background(RoundedRectangle(cornerRadius: 3).fill(dark ? Color.black : Z.text))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: 4).fill(dark ? Color.black : Z.text))
+                .fixedSize()
             Text("\(p) \(Palace.name(p))")
-                .font(Z.title(13))
+                .font(Z.title(14))
                 .foregroundColor(dark ? .black : Z.text)
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .layoutPriority(1)
         }
     }
 }
@@ -138,27 +144,18 @@ private struct SimpleRowContent: View, Equatable {
     let isZh: Bool
 
     var body: some View {
-        Group {
-            if isZh {
-                HStack(spacing: 10) {
-                    labelText
-                    CauseLine(reading: reading, dark: highlight)
-                    Spacer(minLength: 4)
-                    ReadingTag(reading: reading)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        labelText
-                        Spacer(minLength: 4)
-                        ReadingTag(reading: reading)
-                    }
-                    CauseLine(reading: reading, dark: highlight)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                labelText
+                Spacer(minLength: 4)
+                ReadingTag(reading: reading)
             }
+            CauseLine(reading: reading, dark: highlight)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14).fill(highlight ? Z.lime : Z.panel2))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black, lineWidth: 2))
     }
@@ -166,19 +163,19 @@ private struct SimpleRowContent: View, Equatable {
     private var labelText: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(Z.title(15))
+                .font(Z.title(16))
+                .lineLimit(2).minimumScaleFactor(0.6)
                 .foregroundColor(highlight ? .black : Z.lime)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.6)
             if let palace {
                 Text("\(Words.palace(palace)) \(Palace.name(palace))")
-                    .font(Z.title(11))
+                    .font(Z.title(12))
                     .foregroundColor(highlight ? .black.opacity(0.7) : Z.text)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
             }
         }
-        .frame(width: isZh ? 64 : nil, alignment: .leading)
     }
 }
 
@@ -212,12 +209,14 @@ private struct NameMatchRowContent: View, Equatable {
             HStack(spacing: 10) {
                 Text(letter)
                     .font(Z.title(16))
+                    .lineLimit(2).minimumScaleFactor(0.6)
                     .foregroundColor(.black)
                     .frame(width: 30, height: 26)
                     .background(Slant(skew: 5).fill(Z.lime))
                     .overlay(Slant(skew: 5).stroke(Color.black, lineWidth: 2))
                 Text("\(palace) \(Palace.name(palace))")
                     .font(Z.title(17))
+                    .lineLimit(2).minimumScaleFactor(0.6)
                     .foregroundColor(Z.lime)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -345,6 +344,7 @@ struct DetailSheet: View {
                     HStack {
                         Text(detail.title)
                             .font(Z.title(24))
+                            .lineLimit(2).minimumScaleFactor(0.6)
                             .foregroundColor(Z.text)
                         Spacer()
                         Button {
@@ -365,6 +365,7 @@ struct DetailSheet: View {
                         VStack(spacing: 12) {
                             Text("\(Words.palace(r.palace)) · \(Palace.name(r.palace))")
                                 .font(Z.title(22))
+                                .lineLimit(2).minimumScaleFactor(0.6)
                                 .foregroundColor(Z.text)
                             ReadingTag(reading: r.reading, big: true)
                             Text(r.sentence)
@@ -411,6 +412,7 @@ struct DetailSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(p) \(Palace.name(p))")
                         .font(Z.title(22))
+                        .lineLimit(2).minimumScaleFactor(0.6)
                         .foregroundColor(Z.text)
                     Text(Topic.title(p))
                         .font(Z.body(13))

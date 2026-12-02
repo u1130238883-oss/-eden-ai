@@ -206,6 +206,7 @@ struct ZCard<Content: View>: View {
             if let tag {
                 Text(tag)
                     .font(Z.title(13))
+                    .lineLimit(2).minimumScaleFactor(0.6)
                     .foregroundColor(.black)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
@@ -269,6 +270,7 @@ struct ZButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Z.title(19))
+            .lineLimit(2).minimumScaleFactor(0.6)
             .foregroundColor(.black)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
@@ -297,6 +299,7 @@ struct ZHeader: View {
             Text(title)
                 .font(Z.title(32))
                 .italic()
+                .lineLimit(2).minimumScaleFactor(0.55)
                 .foregroundColor(Z.text)
             HazardStripes()
                 .frame(width: 90, height: 8)
