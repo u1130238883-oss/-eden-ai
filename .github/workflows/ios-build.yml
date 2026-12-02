@@ -85,6 +85,14 @@ jobs:
 
       # 只編一個 IPA：四種語言（繁中／英文／西班牙文／義大利文）都在裡面，
       # 在設定裡直接切換；完全解鎖，不含任何付費機制。
+      - name: 切換至 Xcode 26（確保 iOS 26 原生介面與浮動分頁列）
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "Missing Xcode 26"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
       - name: 建置並打包 — 四語解鎖版
         run: |
           xcodebuild build \
@@ -100,6 +108,8 @@ jobs:
             ONLY_ACTIVE_ARCH=NO
           APP="build-all/Build/Products/Release-iphoneos/NineTwelve.app"
           test -d "$APP" || { echo "找不到 $APP"; exit 1; }
+          otool -l "$APP/NineTwelve" | grep -A4 LC_BUILD_VERSION | tee /tmp/sdk_check.txt
+          grep -E "sdk 26\." /tmp/sdk_check.txt || { echo "::error::未使用 iOS 26 SDK 編譯！"; exit 1; }
           LPROJ=$(cd "$APP" && ls -d *.lproj 2>/dev/null | sort | tr '\n' ' ')
           echo "語言包: $LPROJ"
           test "$LPROJ" = "en.lproj es.lproj it.lproj zh-Hant.lproj " \
@@ -132,12 +142,12 @@ jobs:
       - name: 發佈 Release IPA
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ninetwelve-ipa-2026-12-02
-          name: Nine & Twelve 四語解鎖版 IPA（2026-12-02，排版修正：靈數圓標與吉凶膠囊不再溢出或截斷）
+          tag_name: ninetwelve-ipa-2026-12-02b
+          name: Nine & Twelve 四語解鎖版 IPA（2026-12-02b，恢復 Xcode 26 / iOS 26 原生分頁與按鍵介面＋排版修正）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: "nine&twelve.ipa"
-          body: 未簽名 IPA（Nine & Twelve 四語解鎖版 / com.ninetwelve.fortune.free）：排版修正——靈數圓標內「Numero di Vita」不再溢出圓框、吉凶膠囊標籤（如 Allineato 10 da 12）不再截斷成「…」、命盤宮位簡述自動換行；並保留修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。
+          body: 未簽名 IPA（Nine & Twelve 四語解鎖版 / com.ninetwelve.fortune.free）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。
 
       # 在模擬器上把每一頁截圖，推到 screenshots 分支（[skip ci] 不會再觸發建置）。
       # 只給開發時檢查畫面用；失敗也不影響上面的 IPA。

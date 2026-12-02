@@ -11,6 +11,7 @@ struct NineTwelveApp: App {
             RootView()
                 .environmentObject(state)
                 .environmentObject(subscription)
+                .environment(\.locale, state.lang.locale)
                 .tint(Theme.accent)
         }
     }

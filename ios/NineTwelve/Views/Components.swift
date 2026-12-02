@@ -40,29 +40,28 @@ struct VerdictBadge: View {
 
     var body: some View {
         let color = Theme.color(for: reading.verdict)
-        let size: CGFloat = compact ? 12 : 14
-        (
+        let size: CGFloat = compact ? (lang == .zh ? 12 : 11) : (lang == .zh ? 14 : 12.5)
+        HStack(spacing: lang == .zh ? 4 : 3) {
             Text(t.verdict(reading.verdict))
                 .fontWeight(.bold)
-            + Text(" \(reading.result) ")
+            Text("\(reading.result)")
                 .fontWeight(.bold)
-            + Text(t.causeParticle)
+            Text(t.causeParticle)
                 .font(.system(size: size * 0.85))
-                .foregroundColor(.white.opacity(0.78))
-            + Text(" \(reading.cause)")
+                .opacity(0.78)
+            Text("\(reading.cause)")
                 .fontWeight(.semibold)
-        )
+        }
         .font(.system(size: size))
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
         .foregroundStyle(.white)
-        .padding(.horizontal, compact ? 8 : 10)
+        .padding(.horizontal, compact ? (lang == .zh ? 8 : 9) : 10)
         .padding(.vertical, compact ? 4 : 6)
         .background(
             Capsule().fill(color)
         )
-        .layoutPriority(1)
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -106,6 +105,8 @@ struct LabeledLine: View {
             Spacer(minLength: 12)
             Text(value)
                 .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .multilineTextAlignment(.trailing)
         }
     }

@@ -29,6 +29,7 @@ struct LuckAspectsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t.palaceNamed(period.row.palace))
                                 .font(.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(t.triple(period.row.triple))
                                 .font(.system(.caption, design: .rounded))
                                 .monospacedDigit()

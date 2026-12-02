@@ -20,6 +20,15 @@ public enum Lang: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    public var locale: Locale {
+        switch self {
+        case .zh: return Locale(identifier: "zh-Hant")
+        case .en: return Locale(identifier: "en")
+        case .es: return Locale(identifier: "es")
+        case .it: return Locale(identifier: "it")
+        }
+    }
+
     /// 這個版本開放的語言。
     public static var available: [Lang] {
         #if LOCALE_ALL
