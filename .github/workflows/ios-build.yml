@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     name: 測試並打包 IPA
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     permissions:
       contents: write
