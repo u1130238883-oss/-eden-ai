@@ -132,12 +132,12 @@ jobs:
       - name: 發佈 Release IPA
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ninetwelve-ipa-2026-12-01
-          name: Nine & Twelve 四語解鎖版 IPA（2026-12-01，修正流年／大運／月運底層年錨為 2017 起算）
+          tag_name: ninetwelve-ipa-2026-12-02
+          name: Nine & Twelve 四語解鎖版 IPA（2026-12-02，排版修正：靈數圓標與吉凶膠囊不再溢出或截斷）
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: "nine&twelve.ipa"
-          body: 未簽名 IPA（Nine & Twelve 四語解鎖版 / com.ninetwelve.fortune.free）：修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。
+          body: 未簽名 IPA（Nine & Twelve 四語解鎖版 / com.ninetwelve.fortune.free）：排版修正——靈數圓標內「Numero di Vita」不再溢出圓框、吉凶膠囊標籤（如 Allineato 10 da 12）不再截斷成「…」、命盤宮位簡述自動換行；並保留修正底層流年／大運／月運年份對位（首列固定對應 2017 年，如 2008/6/20 生人 2026 流年為 12 宮壞 4 因 11，並同步修正月運）。
 
       # 在模擬器上把每一頁截圖，推到 screenshots 分支（[skip ci] 不會再觸發建置）。
       # 只給開發時檢查畫面用；失敗也不影響上面的 IPA。

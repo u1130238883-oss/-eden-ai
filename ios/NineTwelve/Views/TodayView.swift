@@ -63,15 +63,18 @@ struct TodayView: View {
                 Spacer()
                 VStack(spacing: 0) {
                     Text(t.lifeNumber)
-                        .font(.system(size: 9))
+                        .font(.system(size: 9, weight: .medium))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.5)
+                        .frame(maxWidth: 48)
                         .opacity(0.85)
                     Text("\(destiny.lifeNumber)")
                         .font(.system(size: 26, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
                 .foregroundStyle(.white)
-                .frame(width: 62, height: 62)
+                .frame(width: 66, height: 66)
                 .background(Circle().fill(Theme.accent))
             }
             .padding(16)

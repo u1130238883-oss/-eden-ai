@@ -108,11 +108,13 @@ private struct ChartTableRow: View {
                         .font(.subheadline)
                         .monospacedDigit()
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     if let trailing {
                         Text(trailing)
                             .font(.system(size: 10))
                             .foregroundStyle(Theme.accent)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(Theme.accent.opacity(0.14)))
@@ -121,7 +123,9 @@ private struct ChartTableRow: View {
                 Text(Palace.brief(row.palace, lang: lang))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 6)

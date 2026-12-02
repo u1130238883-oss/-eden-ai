@@ -107,6 +107,7 @@ private struct PillarBox: View {
             Text(raw)
                 .font(.system(size: 10))
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(.secondary.opacity(0.7))
             Text("\(value)")
                 .font(.system(size: 22, weight: .bold))
